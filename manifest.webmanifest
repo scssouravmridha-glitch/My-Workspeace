@@ -1,7 +1,7 @@
 {
   "name": "My Workspace",
   "short_name": "Workspace",
-  "description": "সব কাজ এক জায়গায় — কোটেশন, ওয়ার্ক অর্ডার, ডকুমেন্ট, প্রজেক্ট, বিল ও মেজারমেন্ট",
+  "description": "My Workspace — আমার সব কাজ এক জায়গায়: ডকুমেন্ট (কোটেশন, বিল, সিভি …), প্রজেক্ট ও হিসাব",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

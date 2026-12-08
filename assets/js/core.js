@@ -86,6 +86,7 @@ export const ic = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0
 /* ---------------- global state ---------------- */
 export const MW = window.MW = {
   lang: LS.get('lang', 'bn'),
+  _mine: new Map(), _mineSet: new Map(), _mineDel: new Set(), live: false,
   mode: 'local',          // 'local' | 'cloud'
   sb: null,               // supabase client
   user: null,             // auth user
@@ -98,10 +99,10 @@ export const MW = window.MW = {
 /* default system settings (সিস্টেম সেটিংস) */
 export const SYS_DEFAULT = {
   appName: 'My Workspace', tagline: 'সব কাজ এক জায়গায়',
-  company: { name: 'Swarup Construction Solution', short: 'SCS', slogan: 'Honesty is our Business Capital', address: '', phone: '', email: '', website: '', logo: '' },
+  company: { name: '', short: '', slogan: '', address: '', phone: '', email: '', website: '', logo: '' },
   accent: '#e5007d', theme: 'auto', fontScale: 1, density: 'comfortable', homeLayout: 'grid', showGreeting: true,
   grouping: 'bd', decimals: 2, currency: 'Taka', currencySymbol: '৳', dateFormat: 'dd.mm.yyyy', trimZeros: false,
-  pads: [], seals: [], signatories: [{ name: '', des: 'Proprietor', company: 'Swarup Construction Solution', img: '' }],
+  pads: [], seals: [], signatories: [{ name: '', des: '', company: '', img: '' }],
   apps: {},          // per-app overrides: { key: { hidden, name, order, color, icon } }
   links: [],         // external apps: { id, name, url, icon, color }
   requireApproval: true
@@ -203,13 +204,13 @@ export const DB = {
     if (!MW.online) { queue({ op: 'upsert', row }); emit({ type: 'save', rec: row, queued: true }); return row; }
     const { data, error } = await MW.sb.from('mw_records').upsert(row).select(REC_COLS).single();
     if (error) { if (isNetErr(error)) { queue({ op: 'upsert', row }); return row; } throw error; }
-    updateCache(data); emit({ type: 'save', rec: data }); return data;
+    MW._mine.set(data.id, data.updated_at); updateCache(data); emit({ type: 'save', rec: data }); return data;
   },
   async remove(id) {
     if (MW.mode === 'local') {
       const all = localAll(); const r = all.find(x => x.id === id); localPut(all.filter(x => x.id !== id)); if (r) logLocal('delete', r); emit({ type: 'delete', id }); return;
     }
-    for (const k in cache) cache[k] = cache[k].filter(r => r.id !== id);
+    MW._mineDel.add(id); for (const k in cache) cache[k] = cache[k].filter(r => r.id !== id);
     if (!MW.online) { queue({ op: 'delete', id }); emit({ type: 'delete', id }); return; }
     const { error } = await MW.sb.from('mw_records').delete().eq('id', id);
     if (error) { if (isNetErr(error)) { queue({ op: 'delete', id }); return; } throw error; }
@@ -280,13 +281,23 @@ export async function activity(limit = 200) {
 
 /* realtime: অন্য ডিভাইসে পরিবর্তন হলে লাইভ আপডেট */
 let rtChan = null;
+/* রিয়েল-টাইম: অন্য যেকোনো ডিভাইস/ট্যাবে (নিজের অ্যাকাউন্ট হলেও) বদল হলে সাথে সাথে দেখাবে — রিফ্রেশ লাগবে না */
 export function startRealtime() {
   if (MW.mode !== 'cloud' || rtChan) return;
   try {
-    rtChan = MW.sb.channel('mw-records').on('postgres_changes', { event: '*', schema: 'public', table: 'mw_records' }, (p) => {
-      if (p.eventType === 'DELETE') { for (const k in cache) cache[k] = cache[k].filter(r => r.id !== p.old.id); emit({ type: 'delete', id: p.old.id, remote: true }); }
-      else { updateCache(p.new); emit({ type: 'save', rec: p.new, remote: p.new.updated_by !== (MW.user && MW.user.id) }); }
-    }).on('postgres_changes', { event: '*', schema: 'public', table: 'mw_settings' }, (p) => { if (p.new && p.new.key) { settingsCache[p.new.key] = p.new.data; emit({ type: 'settings', key: p.new.key, remote: true }); } }).subscribe();
+    rtChan = MW.sb.channel('mw-live-' + uid().slice(0, 6)).on('postgres_changes', { event: '*', schema: 'public', table: 'mw_records' }, (p) => {
+      if (p.eventType === 'DELETE') { const id = p.old && p.old.id; for (const k in cache) cache[k] = cache[k].filter(r => r.id !== id); emit({ type: 'delete', id, remote: !MW._mineDel.has(id) }); }
+      else { const own = MW._mine.get(p.new.id) === p.new.updated_at; updateCache(p.new); emit({ type: 'save', rec: p.new, remote: !own }); }
+    }).on('postgres_changes', { event: '*', schema: 'public', table: 'mw_settings' }, (p) => {
+      if (p.new && p.new.key) { const own = MW._mineSet.get(p.new.key) === JSON.stringify(p.new.data); settingsCache[p.new.key] = p.new.data; LS.set('cache_settings', settingsCache); if (p.new.key === 'system') MW.sys = deepMerge(clone(SYS_DEFAULT), p.new.data); emit({ type: 'settings', key: p.new.key, remote: !own }); }
+    }).on('postgres_changes', { event: '*', schema: 'public', table: 'mw_profiles' }, (p) => {
+      const row = p.new && p.new.id ? p.new : null;
+      if (row && MW.user && row.id === MW.user.id) {
+        const changed = MW.profile && (MW.profile.role !== row.role || MW.profile.status !== row.status);
+        MW.profile = Object.assign({}, MW.profile, row); emit({ type: 'profile', remote: true, access: changed });
+      }
+      emit({ type: 'profiles', remote: true });
+    }).subscribe((st) => { MW.live = st === 'SUBSCRIBED'; updateNetBadge(); });
   } catch (e) { console.warn('realtime', e); }
 }
 
@@ -307,7 +318,7 @@ export async function loadSettings() {
 }
 export function getSetting(key, def) { return deepMerge(clone(def || {}), settingsCache[key] || {}); }
 export async function setSetting(key, data) {
-  settingsCache[key] = data;
+  settingsCache[key] = data; MW._mineSet.set(key, JSON.stringify(data));
   if (key === 'system') MW.sys = deepMerge(clone(SYS_DEFAULT), data);
   if (MW.mode === 'local') { LS.set('db_settings', settingsCache); emit({ type: 'settings', key }); return; }
   LS.set('cache_settings', settingsCache);
@@ -372,6 +383,10 @@ export const Auth = {
     const { data, error } = await MW.sb.auth.signUp({ email, password, options: { data: { full_name, phone }, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw error; return data;
   },
+  /* ইমেইলে কোড (OTP) — ইমেইল যায় আপনার নিজের SMTP দিয়ে (Supabase → Authentication → SMTP Settings) */
+  async sendCode(email) { const { error } = await MW.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); if (error) throw error; },
+  async verifyCode(email, token, type = 'email') { const { data, error } = await MW.sb.auth.verifyOtp({ email, token: String(token).replace(/\s+/g, ''), type }); if (error) throw error; return data; },
+  async resendSignup(email) { const { error } = await MW.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; },
   async reset(email) { const { error } = await MW.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#/reset' }); if (error) throw error; },
   async setPassword(pw) { const { error } = await MW.sb.auth.updateUser({ password: pw }); if (error) throw error; },
   async signOut() { if (MW.sb) await MW.sb.auth.signOut(); MW.user = null; MW.profile = null; DB.clearCache(); location.hash = '#/'; location.reload(); }

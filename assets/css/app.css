@@ -496,3 +496,14 @@ input.inp.color { padding: 3px; height: 40px; cursor: pointer; }
 .sw { width: 38px; height: 22px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .15s; }
 .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .sw.on { background: var(--acc); } .sw.on::after { left: 19px; }
+.auth-card .btn.block + .btn.block { margin-top: 10px; }
+.inp.otp { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-family: 'Inter', monospace; font-weight: 700; }
+
+/* ---------- v1.2 হোম: অ্যাপ টাইল (My Workspace) ---------- */
+.appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:24px}
+.apptile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:22px 14px 18px;border-radius:20px;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);text-decoration:none;color:inherit;box-shadow:0 6px 18px rgba(15,23,42,.06);transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.apptile:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,23,42,.12);border-color:var(--c,#e5007d)}
+.apptile b{font-size:16px}
+.apptile small{color:var(--muted,#64748b);font-size:12.5px;line-height:1.4}
+.apptile.add{border-style:dashed;box-shadow:none;background:transparent}
+@media (max-width:520px){.appgrid{grid-template-columns:repeat(2,1fr);gap:10px}.apptile{padding:16px 10px}.apptile small{display:none}}

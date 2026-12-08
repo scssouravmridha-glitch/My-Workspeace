@@ -1,70 +1,131 @@
-# ডিপ্লয় গাইড — এখন GitHub Pages, পরে Netlify
+# My Workspace — ডিপ্লয়মেন্ট গাইড (একটাই গাইড)
 
-**পরিকল্পনা:** অ্যাপ তৈরির সময় (ঘন ঘন আপডেট) → **GitHub Pages** (ফ্রি, যতবার খুশি আপডেট)।
-সব ঠিক হয়ে গেলে → **Netlify** তে পাকাপাকি। Netlify এখন কোথাও যুক্ত নেই, তাই কোনো ক্রেডিট খরচ হবে না।
+এই গাইডে তিনটা অংশ:
+**ক) Supabase** — ডাটাবেস, লগইন আর ইমেইল (SMTP)। একবারই করবেন।
+**খ) GitHub Pages** এ চালানো।
+**গ) Netlify** তে চালানো।
 
-> Supabase (ডাটাবেস, লগইন) দুই জায়গায় একই — Netlify তে গেলে কোনো ডাটা সরাতে হবে না।
+> 📌 **SMTP একবারই বসাতে হয়, Supabase এ।** ইমেইল কোড পাঠায় Supabase, ওয়েবসাইট না।
+> তাই GitHub Pages আর Netlify দুই জায়গাতেই SMTP একই থাকে।
+> আলাদা শুধু একটা জিনিস: Supabase এ **সাইটের ঠিকানা (Site URL)**। খ আর গ অংশে সেটা দেখানো আছে।
 
----
-
-## পর্ব ১ — এখন: GitHub Pages (কোনো workflow লাগে না)
-
-⚠️ ফ্রি GitHub এ Pages শুধু **Public** repo তে চলে (Private repo র জন্য Pro প্ল্যান লাগে)।
-Public হলেও ভয় নেই: কোডে কোনো গোপন চাবি নেই (`config.js` এর Publishable key প্রকাশ্য রাখার জন্যই বানানো), আর **লগইন ছাড়া কেউ কোনো ডাটা দেখতে পারবে না** — ডাটাবেসের RLS নিয়ম পাহারা দেয়।
-
-1. **config.js** — `assets/config.js` এ Supabase এর URL আর Publishable key বসান (README ধাপ ১–২)।
-2. **Repo খুলুন** — github.com → **New repository** → নাম `my-workspace` → **Public** → Create।
-3. **ফাইল আপলোড** — *uploading an existing file* → `My Workspace` ফোল্ডারের **ভেতরের সব কিছু** টেনে ছেড়ে দিন → **Commit changes**।
-   `.nojekyll` ফাইলটাও যেন যায় (Windows: File Explorer → View → Show → Hidden items)।
-4. **Pages চালু** — Repo → **Settings → Pages** → Source = **Deploy from a branch** → Branch = **main**, Folder = **/ (root)** → **Save**।
-5. ১–২ মিনিট পর ঠিকানা: `https://<username>.github.io/my-workspace/`
-6. **Supabase এ ঠিকানা বসান** — Authentication → URL Configuration:
-   - Site URL = `https://<username>.github.io/my-workspace/`
-   - Redirect URLs = `https://<username>.github.io/my-workspace/**`
-7. সাইট খুলে **নতুন অ্যাকাউন্ট** খুলুন → প্রথম অ্যাকাউন্টই **সুপার অ্যাডমিন**।
-
-### পরে আপডেট করার নিয়ম (যতবার খুশি)
-1. ল্যাপটপে বদলানো ফাইলগুলো GitHub এ আবার আপলোড করুন (Add file → Upload files → একই জায়গায় টেনে দিন → Commit)। একই নামের ফাইল নিজে থেকে বদলে যায়।
-2. `index.html` আর `sw.js` এ ভার্সন নম্বর বাড়ান (যেমন `1.1.1` → `1.1.2`) — তাহলে সবার ফোন/কম্পিউটারে নতুন ফাইল আসবে।
-3. ১–২ মিনিট পর সাইট আপডেট হয়ে যায় (Repo → **Actions** ট্যাবে *pages build and deployment* সবুজ ✓ হলে)।
-
-> সহজ করতে চাইলে **GitHub Desktop** ব্যবহার করুন: একবার repo টা ল্যাপটপের `My Workspace` ফোল্ডারে যুক্ত করলে, পরে শুধু **Commit → Push** চাপলেই আপডেট।
+লগইন শুধু **ইমেইল** দিয়ে:
+- অ্যাকাউন্ট খুলুন → ইমেইলে কোড আসবে → কোড দিন।
+- লগইন করুন পাসওয়ার্ড দিয়ে, অথবা ইমেইলে আসা কোড দিয়ে।
+- পাসওয়ার্ড ভুলে গেলে ইমেইলে কোড আসবে।
+- প্রথম অ্যাকাউন্টটা **Super admin** হয়। সে অন্যদের **Super admin** বা **User** বানাতে পারে।
 
 ---
 
-## পর্ব ২ — পরে: পাকাপাকি Netlify তে যাওয়া
+## ক) Supabase — একবারই
 
-দুটো উপায়, যেকোনো একটা:
+### ১. প্রজেক্ট খোলা
+1. [supabase.com](https://supabase.com) এ ঢুকে **New project** চাপুন।
+2. নাম দিন `my-workspace`। Region বাছুন **Singapore**। তারপর **Create**।
 
-### উপায় ক — Netlify নিজে GitHub থেকে নেবে (সবচেয়ে সহজ)
-1. Netlify → **Add new site → Import an existing project → GitHub** → `my-workspace` repo বাছুন (Private repo ও চলে)।
-2. Build command **ফাঁকা**, Publish directory **`.`** (এগুলো `netlify.toml` এ দেওয়া) → **Deploy**।
-3. এরপর প্রতিবার GitHub এ push করলে Netlify নিজে থেকে আপডেট হবে (প্রতিটা ডিপ্লয়ে ক্রেডিট লাগে)।
+### ২. ডাটাবেস (schema)
+1. বাম পাশে **SQL Editor → New query** খুলুন।
+2. প্রজেক্টের `supabase/schema.sql` ফাইলের **সবটুকু** কপি করে পেস্ট করুন। তারপর **Run**।
+3. *Success* দেখালে কাজ হয়ে গেছে। পরে আবার Run করলেও ডাটা মুছবে না, তাই নতুন ভার্সন এলে আবার Run করবেন।
 
-### উপায় খ — GitHub Actions দিয়ে, শুধু যখন চাইবেন তখন ডিপ্লয়
-`deploy/netlify-deploy.yml` এখন **শুধু হাতে চালানোর** মতো সেট করা — নিজে থেকে কখনো চলবে না, তাই ক্রেডিট বাঁচে।
-1. Netlify → **Add new site → Deploy manually** → ফোল্ডারটা একবার টেনে দিন (সাইট তৈরির জন্য)।
-2. Site ID (Site configuration → Site details) আর Personal access token (User settings → Applications) কপি করুন।
-3. GitHub repo → **Settings → Secrets and variables → Actions** → `NETLIFY_AUTH_TOKEN` আর `NETLIFY_SITE_ID` দিন।
-4. repo তে **Add file → Create new file** → নাম `.github/workflows/netlify.yml` → `deploy/netlify-deploy.yml` এর লেখা পেস্ট → Commit।
-5. ডিপ্লয় করতে: **Actions → Deploy to Netlify → Run workflow**।
-6. প্রতিবার push এ অটো ডিপ্লয় চাইলে: ফাইলে `# push:` আর `#   branches: [main]` লাইনের সামনের `#` মুছে দিন।
+### ৩. চাবি বসানো
+1. **Project Settings → API Keys** থেকে দুটো জিনিস কপি করুন:
+   - **Project URL**
+   - **Publishable key** (`sb_publishable_…`)
+2. `assets/config.js` ফাইলে বসান:
+   ```js
+   SUPABASE_URL: 'https://xxxx.supabase.co',
+   SUPABASE_KEY: 'sb_publishable_xxxx',
+   ```
+⚠️ **secret / service_role key কোনো ফাইলে লিখবেন না।**
 
-### Netlify তে যাওয়ার পর
-- Supabase → Authentication → URL Configuration → Site URL = Netlify ঠিকানা, Redirect URLs এ Netlify ঠিকানা যোগ করুন (`https://<নাম>.netlify.app/**`)।
-- GitHub Pages বন্ধ করতে চাইলে: Repo → Settings → Pages → **Unpublish site**। তারপর repo চাইলে **Private** করে দিতে পারেন (Settings → General → Danger Zone → Change visibility)।
-- ব্যবহারকারীরা ফোনে আগের ঠিকানায় অ্যাপ ইনস্টল করে থাকলে নতুন ঠিকানা থেকে আবার ইনস্টল করতে হবে।
+### ৪. ইমেইল লগইন চালু
+**Authentication → Sign In / Providers → Email** এ যান:
+- **Enable Email provider** চালু করুন।
+- **Confirm email** চালু করুন।
+- **Email OTP Length** দিন `6`।
+
+### ৫. SMTP (নিজের ইমেইল দিয়ে কোড পাঠানো)
+প্রথমে একটা SMTP বাছুন। সবচেয়ে সহজ **Gmail**:
+
+| সার্ভিস | Host | Port | Username | Password |
+|---|---|---|---|---|
+| Gmail | `smtp.gmail.com` | `465` | আপনার Gmail | **App Password** |
+| Brevo (ফ্রি, দিনে ৩০০) | `smtp-relay.brevo.com` | `587` | Brevo এর SMTP login | Brevo এর SMTP key |
+
+**Gmail এর App Password বানানো:**
+1. Google Account → **Security** → **2-Step Verification** চালু করুন।
+2. **App passwords** এ নাম দিন `Supabase` → **Create**।
+3. যে ১৬ অক্ষরের পাসওয়ার্ড আসবে সেটা কপি করুন।
+
+**Supabase এ বসানো:**
+1. **Authentication → Emails → SMTP Settings** খুলে **Enable Custom SMTP** চালু করুন।
+2. **Sender email** দিন আপনার Gmail। **Sender name** দিন `My Workspace`।
+3. **Host, Port, Username, Password** উপরের টেবিল থেকে দিন। তারপর **Save**।
+4. **Authentication → Rate Limits** এ ইমেইলের লিমিট ঘণ্টায় `30`–`100` করুন।
+
+⚠️ SMTP পাসওয়ার্ড **শুধু Supabase এ** থাকবে, কোনো ফাইলে বা GitHub এ না।
+
+### ৬. ইমেইলে কোড দেখানো (জরুরি)
+**Authentication → Emails → Templates** খুলুন। নিচের তিনটা টেমপ্লেটের Body তে এই লাইনটা রাখুন। `{{ .Token }}` ই হলো কোড।
+```html
+<h2>My Workspace</h2><p>আপনার কোড:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+```
+- **Confirm signup** এর Subject দিন `যাচাইয়ের কোড: {{ .Token }}`
+- **Magic Link** এর Subject দিন `লগইন কোড: {{ .Token }}`
+- **Reset Password** এর Subject দিন `পাসওয়ার্ড রিসেট কোড: {{ .Token }}`
+
+### ৭. পরীক্ষা
+1. সাইট খুলে **নতুন অ্যাকাউন্ট** খুলুন। ইমেইলে কোড আসবে (স্প্যাম ফোল্ডারও দেখুন)।
+2. কোড না এলে **Logs → Auth** এ এরর দেখুন। সাধারণ কারণগুলো:
+   - Gmail এ সাধারণ পাসওয়ার্ড দেওয়া হয়েছে, App Password না।
+   - পোর্ট ভুল: `465` কাজ না করলে `587` দিন।
 
 ---
 
-## কোন ফাইল কিসের জন্য
+## খ) GitHub Pages এ চালানো
 
-| ফাইল | কাজ |
+1. GitHub এ নতুন repo খুলুন (যেমন `my-workspace`)।
+   - ফ্রি অ্যাকাউন্টে Pages চলে শুধু **Public** repo তে।
+   - ফাইলে গোপন কিছু নেই; ডাটা লগইন ছাড়া কেউ দেখতে পায় না।
+2. **Add file → Upload files** চাপুন। `My Workspace` ফোল্ডারের **ভেতরের সব ফাইল ও ফোল্ডার** টেনে দিন, তারপর **Commit**।
+3. Repo → **Settings → Pages** এ যান:
+   - **Source** দিন `Deploy from a branch`।
+   - **Branch** দিন `main`, ফোল্ডার `/ (root)`। তারপর **Save**।
+4. ১–২ মিনিট পরে সাইট চালু হবে: `https://আপনার-নাম.github.io/my-workspace/`
+5. **Supabase → Authentication → URL Configuration** এ:
+   - **Site URL** দিন `https://আপনার-নাম.github.io/my-workspace/`
+   - **Redirect URLs** এ একই ঠিকানা যোগ করুন।
+
+**আপডেট দিতে:** বদলানো ফাইলগুলো আবার **Upload files** দিয়ে দিন। ১–২ মিনিটে সাইট আপডেট হয়ে যাবে।
+
+---
+
+## গ) Netlify তে চালানো
+
+1. [app.netlify.com](https://app.netlify.com) এ **Add new site** চাপুন। দুটো উপায় আছে:
+   - **সবচেয়ে সহজ:** *Deploy manually* বাছুন, তারপর `My Workspace` ফোল্ডারটা টেনে ছেড়ে দিন। যখন দেবেন শুধু তখনই ডিপ্লয় হবে, তাই ক্রেডিট বাঁচে।
+   - **GitHub থেকে:** *Import from Git* দিয়ে repo বাছুন। Build command **ফাঁকা** রাখুন, Publish directory দিন `.`। (প্রতিবার GitHub এ আপডেট দিলে নিজে থেকে ডিপ্লয় হবে।)
+2. সাইটের ঠিকানা আসবে, যেমন `https://my-workspace.netlify.app`। চাইলে **Site configuration → Change site name** থেকে নাম বদলান।
+3. **Supabase → Authentication → URL Configuration** এ:
+   - **Site URL** দিন `https://my-workspace.netlify.app`
+   - **Redirect URLs** এ এটা যোগ করুন। GitHub Pages এর ঠিকানাও রেখে দিতে পারেন, তাহলে দুটোই চলবে।
+
+**SMTP বদলানোর দরকার নেই**, কারণ সেটা Supabase এ আগেই বসানো।
+
+---
+
+## ফোল্ডারে কী আছে
+
+| ফাইল / ফোল্ডার | কাজ |
 |---|---|
-| `.nojekyll`, `404.html` | GitHub Pages ঠিকমতো চলার জন্য |
-| `netlify.toml` | Netlify সেটিং (build লাগে না) |
-| `deploy/netlify-deploy.yml` | পরে Netlify তে ডিপ্লয়ের workflow (এখন বন্ধ/হাতে চালানো) |
-| `deploy/github-pages.yml` | শুধু Private repo + GitHub Pro হলে লাগবে; সাধারণভাবে দরকার নেই |
-| `assets/config.js` | Supabase URL + Publishable key |
-| `supabase/schema.sql` | ডাটাবেস (Supabase SQL Editor এ একবার Run) |
-| `supabase/EMAIL-SMTP-SETUP.md` | ইমেইল কোড ও নিজের SMTP |
+| `index.html`, `assets/js/` | My Workspace এর হোম (অ্যাপ টাইল), লগইন, প্রজেক্ট ও হিসাব, সেটিংস |
+| `documents/` | **Documents** অ্যাপ: কোটেশন, ওয়ার্ক অর্ডার, বিল, মেজারমেন্ট, চিঠি, সিভি, সব এক এডিটরে |
+| `assets/gas/`, `assets/mw-bridge.js` | Documents এর ইঞ্জিন ও লগইন সংযোগ |
+| `assets/config.js` | Supabase এর URL ও publishable key |
+| `supabase/schema.sql` | ডাটাবেস (Run করার জন্য) |
+| `netlify.toml`, `404.html` | Netlify / GitHub Pages এর ছোট সেটিং |
+
+**নতুন অ্যাপ যোগ করা:**
+- লিংক হিসেবে: হোমে **＋ অ্যাপ / লিংক যোগ** চাপুন।
+- কোডে: `assets/js/registry.js` এ এক লাইন যোগ করুন।

@@ -2,7 +2,7 @@
  *  SYSTEM SETTINGS — প্রোফাইল, দেখতে কেমন, ব্র্যান্ডিং (লোগো, প্যাড, সিল,
  *  স্বাক্ষর), অ্যাপ সাজানো, ফরম্যাট, ইউজার, ব্যাকআপ, সংযোগ
  * ===================================================================== */
-import { MW, $, $$, esc, ic, L, uid, num, clone, today, fmtTime, toast, errMsg, sheet, menu, confirmBox, promptBox, DB, getSetting, setSetting, pickFile, uploadImage, saveProfile, Auth, isAdmin, applyTheme, setLang, avatar, download, activity, loading, connConfig, LS, SYS_DEFAULT, deepMerge } from '../core.js';
+import { MW, $, $$, esc, ic, L, uid, num, clone, today, fmtTime, toast, errMsg, sheet, menu, confirmBox, promptBox, DB, getSetting, setSetting, pickFile, uploadImage, saveProfile, Auth, isAdmin, applyTheme, setLang, avatar, download, activity, loading, connConfig, LS, SYS_DEFAULT, deepMerge, onData } from '../core.js';
 import { APPS } from '../registry.js';
 
 const SECTIONS = [
@@ -28,7 +28,7 @@ export async function mount(el, ctx) {
   const body = $('#setBody', el);
   const fn = { profile, appearance, branding, apps, formats, users, data, connection, about }[sec];
   if (!fn) { body.innerHTML = ''; return; }
-  if (SECTIONS.find(s => s[0] === sec)[4] && !isAdmin()) { body.innerHTML = `<div class="empty">${ic('lock')}<b>${L('Admins only', 'শুধু অ্যাডমিনের জন্য')}</b></div>`; return; }
+  if (SECTIONS.find(s => s[0] === sec)[4] && !isAdmin()) { body.innerHTML = `<div class="empty">${ic('lock')}<b>${L('Super admins only', 'শুধু সুপার অ্যাডমিনের জন্য')}</b></div>`; return; }
   await fn(body, ctx);
 }
 
@@ -94,7 +94,7 @@ async function branding(body) {
       <div class="grid2">${fld(L('Company name', 'কোম্পানির নাম'), inp('c_name', c.name))}${fld(L('Short name', 'সংক্ষিপ্ত নাম'), inp('c_short', c.short))}
       ${fld(L('Slogan', 'স্লোগান'), inp('c_slogan', c.slogan), 'span2')}${fld(L('Address', 'ঠিকানা'), inp('c_address', c.address), 'span2')}
       ${fld(L('Phone', 'ফোন'), inp('c_phone', c.phone))}${fld(L('Email', 'ইমেইল'), inp('c_email', c.email))}${fld(L('Website', 'ওয়েবসাইট'), inp('c_website', c.website), 'span2')}</div></section>
-    <section class="card"><h3>${ic('text')} ${L('Document headers', 'ডকুমেন্টের হেডার')}</h3><p class="muted small">${L('Headers are designed in Documents → Headers. You can make many and choose a default.', 'হেডার তৈরি হয় ডকুমেন্ট → হেডার থেকে। একাধিক হেডার বানিয়ে একটাকে ডিফল্ট রাখতে পারবেন।')}</p><a class="btn sm" href="#/app/docs/headers">${ic('edit')} ${L('Open headers', 'হেডার খুলুন')}</a></section>
+    <section class="card"><h3>${ic('text')} ${L('Document headers, numbering & signatures', 'ডকুমেন্টের হেডার, নম্বর ও স্বাক্ষর')}</h3><p class="muted small">${L('These are set inside the Documents app → Admin (header designer, letterhead pads, seals, signatories, numbering, VAT, margins).', 'এগুলো Documents অ্যাপ → অ্যাডমিন থেকে সেট হয় (হেডার ডিজাইনার, লেটারহেড প্যাড, সিল, স্বাক্ষরকারী, নম্বর, ভ্যাট, মার্জিন)।')}</p><a class="btn sm" href="./documents/">${ic('edit')} ${L('Open Documents', 'Documents খুলুন')}</a></section>
     <section class="card"><h3>${ic('stamp')} ${L('Seals & stamps', 'সিল ও স্ট্যাম্প')}</h3><p class="muted small">${L('PNG with transparent background works best.', 'স্বচ্ছ ব্যাকগ্রাউন্ডের PNG সবচেয়ে ভালো।')}</p>
       <div class="media-list">${sys.seals.map((p, i) => `<div class="media seal"><img src="${esc(p.url)}"><input class="inp sm" data-seal="${i}" value="${esc(p.name || '')}" placeholder="${L('Name', 'নাম')}"><button type="button" class="ibtn sm" data-sealDel="${i}">${ic('trash')}</button></div>`).join('')}</div>
       <button type="button" class="btn sm" id="sealUp">${ic('upload')} ${L('Upload seal', 'সিল আপলোড')}</button></section>
@@ -121,7 +121,7 @@ async function branding(body) {
   bindSig();
   F.onsubmit = async (e) => { e.preventDefault(); await withLoad(() => saveNow()); };
 }
-function sigRow(s, i) { return `<div class="sigrow subcard" data-img="${esc(s.img || '')}"><div class="grid2">${fld(L('Heading', 'হেডিং'), `<input class="inp" data-s="label" value="${esc(s.label || '')}" placeholder="e.g. For SCS">`)}${fld(L('Name', 'নাম'), `<input class="inp" data-s="name" value="${esc(s.name || '')}">`)}${fld(L('Designation', 'পদবী'), `<input class="inp" data-s="des" value="${esc(s.des || '')}">`)}${fld(L('Company', 'কোম্পানি'), `<input class="inp" data-s="company" value="${esc(s.company || '')}">`)}</div><div class="row gap">${s.img ? `<img class="thumb" src="${esc(s.img)}">` : ''}<button type="button" class="btn sm" data-sigImg="${i}">${ic('upload')} ${L('Signature image', 'স্বাক্ষরের ছবি')}</button><button type="button" class="btn sm ghost" data-sigDel="${i}">${ic('trash')}</button></div></div>`; }
+function sigRow(s, i) { return `<div class="sigrow subcard" data-img="${esc(s.img || '')}"><div class="grid2">${fld(L('Heading', 'হেডিং'), `<input class="inp" data-s="label" value="${esc(s.label || '')}" placeholder="e.g. Signature">`)}${fld(L('Name', 'নাম'), `<input class="inp" data-s="name" value="${esc(s.name || '')}">`)}${fld(L('Designation', 'পদবী'), `<input class="inp" data-s="des" value="${esc(s.des || '')}">`)}${fld(L('Company', 'কোম্পানি'), `<input class="inp" data-s="company" value="${esc(s.company || '')}">`)}</div><div class="row gap">${s.img ? `<img class="thumb" src="${esc(s.img)}">` : ''}<button type="button" class="btn sm" data-sigImg="${i}">${ic('upload')} ${L('Signature image', 'স্বাক্ষরের ছবি')}</button><button type="button" class="btn sm ghost" data-sigDel="${i}">${ic('trash')}</button></div></div>`; }
 
 /* ---------------- APPS ---------------- */
 async function apps(body) {
@@ -183,6 +183,7 @@ async function formats(body) {
 async function users(body) {
   if (MW.mode !== 'cloud') { body.innerHTML = `<div class="card"><p>${L('Users are available after connecting Supabase.', 'Supabase যুক্ত করলে ইউজার ম্যানেজ করা যাবে।')}</p><a class="btn pri" href="#/settings/connection">${L('Connect', 'যুক্ত করুন')}</a></div>`; return; }
   body.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  if (!body._live) body._live = onData((ev) => { if (ev.type === 'profiles' && body.isConnected && body.querySelector('.ulist')) users(body); });
   const { data, error } = await MW.sb.from('mw_profiles').select('*').order('created_at');
   if (error) { body.innerHTML = `<div class="empty">${esc(errMsg(error))}</div>`; return; }
   const sys = MW.sys;
@@ -190,7 +191,7 @@ async function users(body) {
     <label class="tog"><input type="checkbox" id="reqAp" ${sys.requireApproval !== false ? 'checked' : ''}><span></span>${L('New accounts need admin approval', 'নতুন অ্যাকাউন্টে অ্যাডমিনের অনুমোদন লাগবে')}</label>
     <div class="ulist">${data.map(u => `<div class="urow" data-id="${u.id}">${avatar(u, 42)}<div class="ur-t"><b>${esc(u.full_name || '—')}</b><small>${esc([u.email, u.phone, u.designation].filter(Boolean).join(' · '))}</small></div>
       <span class="chip sm ${u.status === 'active' ? 'ok' : u.status === 'pending' ? 'warn' : ''}">${u.status === 'active' ? L('Active', 'সক্রিয়') : u.status === 'pending' ? L('Pending', 'অপেক্ষমাণ') : L('Disabled', 'বন্ধ')}</span>
-      <span class="chip sm ${u.role === 'admin' ? 'info' : ''}">${u.role === 'admin' ? L('Admin', 'অ্যাডমিন') : L('Member', 'সদস্য')}</span>
+      <span class="chip sm ${u.role === 'admin' ? 'info' : ''}">${u.role === 'admin' ? L('Super admin', 'সুপার অ্যাডমিন') : L('User', 'ইউজার')}</span>
       ${u.id !== MW.user.id ? `<button class="ibtn sm" data-um>${ic('more')}</button>` : `<small class="muted">${L('You', 'আপনি')}</small>`}</div>`).join('')}</div></section>
     <p class="muted small">${L('New people sign up from the login page with “Create account”. Approve them here.', 'নতুনরা লগইন পেজের “নতুন অ্যাকাউন্ট” থেকে খুলবেন, এখান থেকে অনুমোদন দিন।')}</p></div>`;
   $('#reqAp', body).onchange = async (e) => { await withLoad(async () => { await saveSys({ requireApproval: e.target.checked }); const { error: er } = await MW.sb.rpc('mw_set_require_approval', { v: e.target.checked }); if (er) console.warn(er); }); };
@@ -198,7 +199,7 @@ async function users(body) {
     const u = data.find(x => x.id === b.closest('.urow').dataset.id);
     const v = await menu([
       u.status !== 'active' ? { icon: 'check', label: L('Approve / activate', 'অনুমোদন / সক্রিয়'), value: { status: 'active' } } : { icon: 'lock', label: L('Disable access', 'অ্যাক্সেস বন্ধ'), value: { status: 'disabled' } },
-      u.role !== 'admin' ? { icon: 'users', label: L('Make admin', 'অ্যাডমিন করুন'), value: { role: 'admin' } } : { icon: 'user', label: L('Make member', 'সদস্য করুন'), value: { role: 'member' } }
+      u.role !== 'admin' ? { icon: 'users', label: L('Make super admin', 'সুপার অ্যাডমিন করুন'), value: { role: 'admin' } } : { icon: 'user', label: L('Make normal user', 'সাধারণ ইউজার করুন'), value: { role: 'member' } }
     ], u.full_name || u.email);
     if (!v) return;
     await withLoad(async () => { const { error: er } = await MW.sb.from('mw_profiles').update(v).eq('id', u.id); if (er) throw er; toast(L('Updated', 'আপডেট হয়েছে'), 'ok'); users(body); });

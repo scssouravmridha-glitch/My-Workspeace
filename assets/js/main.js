@@ -19,6 +19,9 @@ export function appList({ all = false } = {}) {
   return list.filter(a => all || !a.hidden).sort((a, b) => a.order - b.order);
 }
 MW.appList = appList;
+/** অ্যাপ টাইলের ঠিকানা: আলাদা পেজ (href), বাইরের লিংক (link) অথবা ভেতরের অংশ (#/app/key) */
+export const appHref = (a) => a.link || a.href || ('#/app/' + a.key);
+MW.appHref = appHref;
 export const appIcon = (a, size = 44) => `<span class="aicon" style="--c:${esc(a.color)};width:${size}px;height:${size}px">${a.emoji ? `<span class="emo" style="font-size:${Math.round(size * 0.5)}px">${esc(a.emoji)}</span>` : ic(a.icon)}</span>`;
 MW.appIcon = appIcon;
 
@@ -76,7 +79,17 @@ function showAuth(mode) {
       <label class="fld"><span>${L('Email', 'ইমেইল')}</span><input class="inp" name="email" type="email" autocomplete="email" required></label>
       <label class="fld"><span>${L('Password', 'পাসওয়ার্ড')}</span><input class="inp" name="pw" type="password" autocomplete="current-password" required></label>
       <button class="btn pri block" type="submit">${L('Sign in', 'লগইন')}</button>
+      <button class="btn block ghost" type="button" data-m="otp">${ic('send')} ${L('Sign in with an email code', 'ইমেইলে কোড নিয়ে লগইন')}</button>
       <div class="auth-links"><a href="#" data-m="forgot">${L('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?')}</a><a href="#" data-m="signup">${L('Create account', 'নতুন অ্যাকাউন্ট')}</a></div>`,
+    otp: `<h2>${L('Sign in with code', 'কোড দিয়ে লগইন')}</h2><p class="muted">${L('We will email you a login code.', 'আপনার ইমেইলে একটা লগইন কোড যাবে।')}</p>
+      <label class="fld"><span>${L('Email', 'ইমেইল')}</span><input class="inp" name="email" type="email" autocomplete="email" required value="${esc(MW._authEmail || '')}"></label>
+      <button class="btn pri block" type="submit">${L('Send code', 'কোড পাঠান')}</button>
+      <div class="auth-links"><a href="#" data-m="login">${L('Sign in with password', 'পাসওয়ার্ড দিয়ে লগইন')}</a></div>`,
+    code: `<h2>${L('Enter the code', 'কোডটা দিন')}</h2><p class="muted">${L('Code sent to', 'কোড পাঠানো হয়েছে')}: <b>${esc(MW._authEmail || '')}</b>. ${L('Check inbox and spam.', 'ইনবক্স ও স্প্যাম দেখুন।')}</p>
+      <label class="fld"><span>${L('Code', 'কোড')}</span><input class="inp otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+      ${MW._authType === 'recovery' ? `<label class="fld"><span>${L('New password', 'নতুন পাসওয়ার্ড')}</span><input class="inp" name="pw" type="password" minlength="6" autocomplete="new-password" required></label>` : ''}
+      <button class="btn pri block" type="submit">${MW._authType === 'recovery' ? L('Save password & sign in', 'পাসওয়ার্ড সেভ করে লগইন') : L('Verify & continue', 'যাচাই করে ঢুকুন')}</button>
+      <div class="auth-links"><a href="#" id="reCode">${L('Send again', 'আবার পাঠান')}</a><a href="#" data-m="login">${L('Back to sign in', 'লগইনে ফিরুন')}</a></div>`,
     signup: `<h2>${L('Create account', 'নতুন অ্যাকাউন্ট')}</h2>
       <label class="fld"><span>${L('Full name', 'পূর্ণ নাম')}</span><input class="inp" name="name" required></label>
       <label class="fld"><span>${L('Mobile', 'মোবাইল')}</span><input class="inp" name="phone" type="tel" inputmode="tel"></label>
@@ -84,9 +97,9 @@ function showAuth(mode) {
       <label class="fld"><span>${L('Password (min 6)', 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)')}</span><input class="inp" name="pw" type="password" minlength="6" autocomplete="new-password" required></label>
       <button class="btn pri block" type="submit">${L('Create account', 'অ্যাকাউন্ট খুলুন')}</button>
       <div class="auth-links"><a href="#" data-m="login">${L('Have an account? Sign in', 'অ্যাকাউন্ট আছে? লগইন')}</a></div>`,
-    forgot: `<h2>${L('Reset password', 'পাসওয়ার্ড রিসেট')}</h2><p class="muted">${L('We will email you a reset link.', 'ইমেইলে রিসেট লিংক যাবে।')}</p>
+    forgot: `<h2>${L('Reset password', 'পাসওয়ার্ড রিসেট')}</h2><p class="muted">${L('We will email you a reset code (and link).', 'ইমেইলে রিসেট কোড (ও লিংক) যাবে।')}</p>
       <label class="fld"><span>${L('Email', 'ইমেইল')}</span><input class="inp" name="email" type="email" required></label>
-      <button class="btn pri block" type="submit">${L('Send link', 'লিংক পাঠান')}</button>
+      <button class="btn pri block" type="submit">${L('Send code', 'কোড পাঠান')}</button>
       <div class="auth-links"><a href="#" data-m="login">${L('Back to sign in', 'লগইনে ফিরুন')}</a></div>`,
     reset: `<h2>${L('Set a new password', 'নতুন পাসওয়ার্ড দিন')}</h2>
       <label class="fld"><span>${L('New password', 'নতুন পাসওয়ার্ড')}</span><input class="inp" name="pw" type="password" minlength="6" autocomplete="new-password" required></label>
@@ -102,6 +115,9 @@ function showAuth(mode) {
   $$('[data-m]', f).forEach(a => a.onclick = (e) => { e.preventDefault(); showAuth(a.dataset.m); });
   $('#aLang').onclick = () => { setLang(MW.lang === 'bn' ? 'en' : 'bn'); showAuth(mode); };
   $('#aConn').onclick = () => connSheet();
+  const rc = $('#reCode'); if (rc) rc.onclick = async (e) => { e.preventDefault(); try { const em = MW._authEmail; if (MW._authType === 'signup') await Auth.resendSignup(em); else if (MW._authType === 'recovery') await Auth.reset(em); else await Auth.sendCode(em); toast(L('Code sent again', 'আবার কোড পাঠানো হয়েছে'), 'ok'); } catch (ex) { toast(errMsg(ex), 'er'); } };
+  const ci = $('input.otp', f); if (ci) setTimeout(() => ci.focus(), 50);
+  const enter = async (r) => { MW.user = (r && r.user) || (await Auth.session()).user; document.body.innerHTML = ''; await afterLogin(); };
   f.onsubmit = async (e) => {
     e.preventDefault(); err.hidden = true; const fd = Object.fromEntries(new FormData(f)); const btn = $('button[type=submit]', f); btn.disabled = true;
     try {
@@ -109,20 +125,29 @@ function showAuth(mode) {
       if (mode === 'signup') {
         const r = await Auth.signUp(fd.email.trim(), fd.pw, fd.name.trim(), (fd.phone || '').trim());
         if (r.session) { MW.user = r.user; document.body.innerHTML = ''; await afterLogin(); return; }
-        f.innerHTML = `<div class="auth-logo">${brandMark(64)}</div><h2>${L('Check your email', 'ইমেইল দেখুন')}</h2><p class="muted">${L('Open the confirmation link we sent, then sign in.', 'পাঠানো কনফার্মেশন লিংকে ক্লিক করে তারপর লগইন করুন।')}</p><button type="button" class="btn pri block" id="toLogin">${L('Sign in', 'লগইন')}</button>`;
-        $('#toLogin').onclick = () => showAuth('login'); return;
+        MW._authEmail = fd.email.trim(); MW._authType = 'signup'; toast(L('Verification code sent to your email', 'ইমেইলে যাচাইয়ের কোড পাঠানো হয়েছে'), 'ok'); return showAuth('code');
       }
-      if (mode === 'forgot') { await Auth.reset(fd.email.trim()); toast(L('Reset link sent', 'রিসেট লিংক পাঠানো হয়েছে'), 'ok'); showAuth('login'); return; }
+      if (mode === 'otp') { MW._authEmail = fd.email.trim(); MW._authType = 'email'; await Auth.sendCode(MW._authEmail); toast(L('Code sent', 'কোড পাঠানো হয়েছে'), 'ok'); return showAuth('code'); }
+      if (mode === 'code') {
+        const r = await Auth.verifyCode(MW._authEmail, fd.code, MW._authType || 'email');
+        if (MW._authType === 'recovery') { await Auth.setPassword(fd.pw); toast(L('Password changed', 'পাসওয়ার্ড বদলানো হয়েছে'), 'ok'); }
+        MW._authType = ''; return enter(r);
+      }
+      if (mode === 'forgot') { MW._authEmail = fd.email.trim(); MW._authType = 'recovery'; await Auth.reset(MW._authEmail); toast(L('Reset code sent', 'রিসেট কোড পাঠানো হয়েছে'), 'ok'); return showAuth('code'); }
       if (mode === 'reset') { await Auth.setPassword(fd.pw); toast(L('Password changed', 'পাসওয়ার্ড বদলানো হয়েছে'), 'ok'); MW.nav('#/'); const s = await Auth.session(); MW.user = s.user; document.body.innerHTML = ''; await afterLogin(); return; }
-    } catch (ex) { err.textContent = /Invalid login/i.test(ex.message) ? L('Wrong email or password', 'ইমেইল বা পাসওয়ার্ড ভুল') : errMsg(ex); err.hidden = false; }
+    } catch (ex) { const m = ex.message || ''; err.textContent = /Invalid login/i.test(m) ? L('Wrong email or password', 'ইমেইল বা পাসওয়ার্ড ভুল') : /expired|invalid.*(otp|token)|token.*(expired|invalid)/i.test(m) ? L('Wrong or expired code. Send again.', 'কোড ভুল বা মেয়াদ শেষ। আবার পাঠান।') : /Signups not allowed|user not found/i.test(m) ? L('No account with this email. Create an account first.', 'এই ইমেইলে অ্যাকাউন্ট নেই। আগে অ্যাকাউন্ট খুলুন।') : /Email not confirmed/i.test(m) ? L('Email not verified yet — sign in with an email code to verify.', 'ইমেইল এখনো যাচাই হয়নি — “ইমেইলে কোড নিয়ে লগইন” দিয়ে যাচাই করুন।') : /rate limit|security purposes/i.test(m) ? L('Too many requests. Wait a minute and try again.', 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পর আবার চেষ্টা করুন।') : errMsg(ex); err.hidden = false; }
     btn.disabled = false;
   };
 }
 
+let _homeT = null; function homeLater() { clearTimeout(_homeT); _homeT = setTimeout(() => { if (!current && ['#/', '#', ''].includes(location.hash)) home(); }, 400); }
+
 function showPending() {
+  // অনুমোদন হলে সাথে সাথে (রিফ্রেশ ছাড়াই) অ্যাপে ঢুকে যাবে
+  try { startRealtime(); onData((ev) => { if (ev.type === 'profile' && MW.profile && MW.profile.status === 'active') location.reload(); }); } catch (e) { }
   document.body.innerHTML = `<div class="auth"><div class="auth-bg"></div><div class="auth-card"><div class="auth-logo">${brandMark(64)}</div>
     <h2>${L('Waiting for approval', 'অনুমোদনের অপেক্ষায়')}</h2>
-    <p class="muted">${L('Your account was created. An admin must approve it from Settings → Users.', 'আপনার অ্যাকাউন্ট তৈরি হয়েছে। অ্যাডমিন সেটিংস → ইউজার থেকে অনুমোদন দিলে ঢুকতে পারবেন।')}</p>
+    <p class="muted">${L('Your account was created. A super admin must approve it from Settings → Users. This page opens the app automatically once approved.', 'আপনার অ্যাকাউন্ট তৈরি হয়েছে। সুপার অ্যাডমিন সেটিংস → ইউজার থেকে অনুমোদন দিলে এই পেজ নিজে থেকেই অ্যাপে ঢুকে যাবে।')}</p>
     <div class="row gap"><button class="btn pri" onclick="location.reload()">${L('Check again', 'আবার দেখুন')}</button><button class="btn ghost" id="pOut">${L('Sign out', 'লগআউট')}</button></div></div></div>`;
   $('#pOut').onclick = () => Auth.signOut();
 }
@@ -168,7 +193,12 @@ function renderShell() {
   renderSide(); renderBnav(); updateNetBadge();
   $('#tSearch').onclick = globalSearch;
   const hb = $('#hideLB'); if (hb) hb.onclick = () => { LS.set('hideLocalBanner', true); $('.localbar').remove(); };
-  onData((ev) => { if (ev.type === 'settings' && ev.key === 'system') { applyTheme(); renderSide(); if (!current) route(); } if (ev.type === 'profile') renderSide(); });
+  onData((ev) => {
+    if (ev.type === 'settings' && ev.key === 'system') { applyTheme(); renderSide(); if (!current) route(); }
+    if (ev.type === 'profile') { if (ev.access) { toast(L('Your access was changed by a super admin', 'সুপার অ্যাডমিন আপনার অ্যাক্সেস বদলেছেন')); setTimeout(() => location.reload(), 1200); return; } renderSide(); }
+    // হোম পেজ খোলা থাকলে অন্য ডিভাইসের বদল সাথে সাথে দেখাবে
+    if (ev.remote && (ev.type === 'save' || ev.type === 'delete') && !current && ['#/', '#', ''].includes(location.hash)) homeLater();
+  });
 }
 MW.renderShell = () => { renderSide(); renderBnav(); };
 
@@ -178,15 +208,9 @@ function renderSide() {
   el.innerHTML = `<a class="sbrand" href="#/">${brandMark(40)}<div><b>${esc(sys.appName || 'My Workspace')}</b><small>${esc(sys.company.name || '')}</small></div></a>
   <nav class="snav">
     <a href="#/" class="${h === '#/' || h === '#' ? 'on' : ''}">${ic('home')}<span>${L('Home', 'হোম')}</span></a>
-    <a href="#/app/docs" class="${h === '#/app/docs' || h.startsWith('#/app/docs/doc') ? 'on' : ''}">${ic('file')}<span>${L('All documents', 'সব ডকুমেন্ট')}</span></a>
-    <div class="slabel">${L('Create new', 'নতুন তৈরি')}</div>
-    ${DT.map(t => `<a href="#/app/docs/new/${t[0]}" class="${h.startsWith('#/app/docs/new/' + t[0]) ? 'on' : ''}">${appIcon({ color: t[2], icon: t[1] }, 26)}<span>${esc(t[3])}</span></a>`).join('')}
-    <div class="slabel">${L('Accounts', 'হিসাব')}</div>
-    <a href="#/app/projects" class="${h.startsWith('#/app/projects') ? 'on' : ''}">${ic('briefcase')}<span>${L('Projects & accounts', 'প্রজেক্ট ও হিসাব')}</span></a>
-    ${appList().filter(a => a.link).map(a => `<a href="${esc(a.link)}" target="_blank" rel="noopener">${appIcon(a, 26)}<span>${esc(a.name)}</span></a>`).join('')}
+    <div class="slabel">${L('Apps', 'অ্যাপ')}</div>
+    ${appList().map(a => `<a href="${esc(appHref(a))}" ${a.link ? 'target="_blank" rel="noopener"' : ''} class="${a.module && h.startsWith('#/app/' + a.key) ? 'on' : ''}">${appIcon(a, 26)}<span>${esc(a.name)}</span></a>`).join('')}
     <div class="slabel">${L('Settings', 'সেটিংস')}</div>
-    <a href="#/app/docs/headers" class="${h.startsWith('#/app/docs/headers') ? 'on' : ''}">${ic('text')}<span>${L('Headers', 'হেডার')}</span></a>
-    <a href="#/app/docs/settings" class="${h.startsWith('#/app/docs/settings') ? 'on' : ''}">${ic('receipt')}<span>${L('Document settings', 'ডকুমেন্ট সেটিংস')}</span></a>
     <a href="#/settings" class="${h.startsWith('#/settings') ? 'on' : ''}">${ic('gear')}<span>${L('System Settings', 'সিস্টেম সেটিংস')}</span></a>
   </nav>
   <div class="sfoot"><button class="suser" id="sUser">${avatar(MW.profile, 34)}<div><b>${esc(MW.profile.full_name || L('My profile', 'আমার প্রোফাইল'))}</b><small>${esc(MW.mode === 'local' ? L('Local mode', 'লোকাল মোড') : (MW.profile.email || ''))}</small></div></button>
@@ -200,7 +224,7 @@ function renderBnav() {
   const el = $('#bnav'); if (!el) return; const h = location.hash || '#/';
   const it = (href, icon, label, on) => `<a href="${href}" class="${on ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
   el.innerHTML = it('#/', 'home', L('Home', 'হোম'), h === '#/' || h === '#') +
-    it('#/app/docs', 'file', L('Documents', 'ডকুমেন্ট'), h.startsWith('#/app/docs')) +
+    it('./documents/', 'file', L('Documents', 'ডকুমেন্ট'), false) +
     `<button class="bplus" id="bNew" aria-label="New">${ic('plus')}</button>` +
     it('#/app/projects', 'briefcase', L('Projects', 'প্রজেক্ট'), h.startsWith('#/app/projects')) +
     `<a href="#" id="bSearch">${ic('search')}<span>${L('Search', 'খুঁজুন')}</span></a>`;
@@ -220,8 +244,8 @@ function profileMenu() {
 
 /* নতুন কিছু তৈরি (+ বাটন) */
 function quickNew() {
-  const items = DT.map(t => ({ icon: t[1], label: t[3], run: () => MW.nav('#/app/docs/new/' + t[0]) }));
-  items.push('-', { icon: 'briefcase', label: L('Project / expense entry', 'প্রজেক্ট / খরচের এন্ট্রি'), run: () => MW.nav('#/app/projects') });
+  const items = [{ icon: 'file', label: L('New document (quotation, bill, CV …)', 'নতুন ডকুমেন্ট (কোটেশন, বিল, সিভি …)'), run: () => { location.href = './documents/?new=1'; } },
+    { icon: 'briefcase', label: L('Project / expense entry', 'প্রজেক্ট / খরচের এন্ট্রি'), run: () => MW.nav('#/app/projects') }];
   menu(items, L('Create new', 'নতুন তৈরি করুন'));
 }
 
@@ -242,8 +266,7 @@ function quickSettings() {
       ${row('palette', L('Theme color', 'থিমের রং'), '', 'qsColor', `<input type="color" id="qsAcc" value="${esc(LS.get('accent', null) || MW.sys.accent || '#e5007d')}">`)}
     </div>
     <div class="qs-grp">
-      ${row('text', L('Headers', 'হেডার'), hs.length ? L('Default', 'ডিফল্ট') + ': ' + esc(dh ? dh.name : L('none', 'নেই')) + ' · ' + hs.length : L('No header yet', 'এখনো কোনো হেডার নেই'), 'qsHdr')}
-      ${row('receipt', L('Document settings', 'ডকুমেন্ট সেটিংস'), L('Numbering, VAT, page, terms', 'নম্বর, ভ্যাট, পেজ, শর্তাবলী'), 'qsDoc')}
+      ${row('file', L('Documents settings', 'ডকুমেন্ট সেটিংস'), L('Headers, numbering, VAT, page, signatures — inside Documents → Admin', 'হেডার, নম্বর, ভ্যাট, পেজ, স্বাক্ষর — Documents → অ্যাডমিন'), 'qsDoc')}
       ${row('building', L('Company & branding', 'কোম্পানি ও ব্র্যান্ডিং'), esc(MW.sys.company.name || ''), 'qsBrand')}
       ${row('user', L('My profile & picture', 'আমার প্রোফাইল ও ছবি'), esc(MW.profile.full_name || ''), 'qsProf')}
     </div>
@@ -253,7 +276,7 @@ function quickSettings() {
   s.$('#qsTheme').onclick = () => { toggleTheme(); s.close(); quickSettings(); };
   s.$('#qsColor').onclick = (e) => { if (e.target.id !== 'qsAcc') s.$('#qsAcc').click(); };
   s.$('#qsAcc').oninput = (e) => { LS.set('accent', e.target.value); applyTheme(); };
-  s.$('#qsHdr').onclick = go('#/app/docs/headers'); s.$('#qsDoc').onclick = go('#/app/docs/settings');
+  s.$('#qsDoc').onclick = () => { s.close(); location.href = './documents/'; };
   s.$('#qsBrand').onclick = go('#/settings/branding'); s.$('#qsProf').onclick = go('#/settings/profile'); s.$('#qsAll').onclick = go('#/settings');
 }
 /* ⋮ — বাড়তি অপশন */
@@ -278,7 +301,7 @@ async function globalSearch() {
   const s = sheet({ title: L('Search everything', 'সব জায়গায় খুঁজুন'), wide: true, body: `<div class="searchbox">${ic('search')}<input class="inp" id="gq" placeholder="${L('Number, title, company, project…', 'নম্বর, বিষয়, কোম্পানি, প্রজেক্ট…')}" autocomplete="off"></div><div id="gres" class="glist"></div>` });
   const inp = s.$('#gq'); setTimeout(() => inp.focus(), 100);
   let all = [];
-  try { for (const a of APPS) { const rows = await DB.list(a.key); rows.forEach(r => all.push(Object.assign({ _app: a }, r))); } } catch (e) { s.$('#gres').innerHTML = `<p class="muted">${esc(errMsg(e))}</p>`; }
+  try { for (const a of APPS.filter(x => x.module)) { const rows = await DB.list(a.key); rows.forEach(r => all.push(Object.assign({ _app: a }, r))); } } catch (e) { s.$('#gres').innerHTML = `<p class="muted">${esc(errMsg(e))}</p>`; }
   const draw = () => {
     const q = inp.value.trim().toLowerCase();
     const res = (q ? all.filter(r => [r.ref_no, r.title, r.folder, r.subfolder].join(' ').toLowerCase().includes(q)) : all.filter(r => r.kind !== 'entry')).filter(r => r.kind !== 'entry').slice(0, 60);
@@ -340,37 +363,21 @@ MW.setTop = setTop;
  * ===================================================================== */
 async function home() {
   const v = view(); const sys = MW.sys; const p = MW.profile;
-  setTop({ title: sys.appName || 'My Workspace', sub: sys.company.name || '' });
+  setTop({ title: sys.appName || 'My Workspace', sub: '' });
   const hr = new Date().getHours();
   const greet = hr < 12 ? L('Good morning', 'শুভ সকাল') : hr < 17 ? L('Good afternoon', 'শুভ অপরাহ্ন') : L('Good evening', 'শুভ সন্ধ্যা');
-  const links = appList().filter(a => a.link);
+  const apps = appList();
+  const tile = (a) => `<a class="apptile" href="${esc(appHref(a))}" ${a.link ? 'target="_blank" rel="noopener"' : ''} style="--c:${esc(a.color)}">${appIcon(a, 58)}<b>${esc(a.name)}</b><small>${esc(a.desc || '')}</small></a>`;
   v.innerHTML = `<div class="home">
     ${sys.showGreeting !== false ? `<section class="hero">
       <div class="hero-l">${avatar(p, 56)}<div><small>${greet}${p.full_name ? ',' : ''}</small><h1>${esc(p.full_name || L('Welcome', 'স্বাগতম'))}</h1><p>${esc(sys.tagline || '')}</p></div></div>
-      <div class="hero-r">${brandMark(54)}<div><b>${esc(sys.company.name || '')}</b><small>${esc(sys.company.slogan || '')}</small></div></div>
+      ${sys.company.name ? `<div class="hero-r">${brandMark(54)}<div><b>${esc(sys.company.name)}</b><small>${esc(sys.company.slogan || '')}</small></div></div>` : ''}
     </section>` : ''}
-    <div class="sec-h"><h2>${L('Create new', 'নতুন তৈরি করুন')}</h2><a class="btn sm ghost" href="#/app/docs">${L('All documents', 'সব ডকুমেন্ট')} ${ic('next')}</a></div>
-    <div class="typegrid home-types">${DT.map(t => `<a class="tcard" href="#/app/docs/new/${t[0]}" style="--c:${t[2]}">${appIcon({ color: t[2], icon: t[1] }, 46)}<b>${esc(t[3])}</b><small class="cnt" data-cnt="${t[0]}"></small></a>`).join('')}
-      <a class="tcard" href="#/app/projects" style="--c:#059669">${appIcon({ color: '#059669', icon: 'briefcase' }, 46)}<b>${L('Projects & accounts', 'প্রজেক্ট ও হিসাব')}</b><small class="cnt" data-cnt="projects"></small></a></div>
-    <div class="stats home-stats" id="hStats"></div>
-    ${links.length ? `<div class="sec-h"><h2>${L('Links', 'লিংক')}</h2></div><div class="apps list">${links.map(a => `<a class="app-tile" href="${esc(a.link)}" target="_blank" rel="noopener">${appIcon(a, 42)}<div class="at-t"><b>${esc(a.name)}</b><small>${esc(a.desc || '')}</small></div></a>`).join('')}</div>` : ''}
-    <div class="sec-h"><h2>${L('Recent', 'সাম্প্রতিক')}</h2></div>
-    <div id="recent" class="recent"><div class="skel"></div><div class="skel"></div></div>
+    <div class="sec-h"><h2>${L('My apps', 'আমার অ্যাপ')}</h2></div>
+    <div class="appgrid">${apps.map(tile).join('')}
+      ${isAdmin() ? `<a class="apptile add" href="#/settings/apps">${appIcon({ color: '#94a3b8', icon: 'plus' }, 58)}<b>${L('Add app / link', 'অ্যাপ / লিংক যোগ')}</b><small>${L('Put your other apps here', 'আপনার অন্য অ্যাপগুলো এখানে রাখুন')}</small></a>` : ''}
+    </div>
   </div>`;
-  try {
-    const docs = (await DB.list('docs')).filter(r => r.kind === 'doc');
-    const projs = (await DB.list('projects')).filter(r => r.kind === 'project');
-    const cnt = {}; docs.forEach(d => { const t = (d.data && d.data.dtype) || 'letter'; cnt[t] = (cnt[t] || 0) + 1; }); cnt.projects = projs.length;
-    Object.entries(cnt).forEach(([k, n]) => { const c = $(`[data-cnt="${k}"]`, v); if (c) c.textContent = n + ' ' + L('saved', 'টি'); });
-    const m = new Date().toISOString().slice(0, 7); const dm = docs.filter(d => (d.doc_date || '').startsWith(m));
-    const sum = (t) => dm.filter(d => ((d.data && d.data.dtype) || 'letter') === t).reduce((s, d) => s + (+d.amount || 0), 0);
-    const H = $('#hStats', v); if (H) H.innerHTML = `<div class="stat"><small>${L('Documents this month', 'এই মাসের ডকুমেন্ট')}</small><b>${dm.length}</b></div><div class="stat"><small>${L('Quoted this month', 'এই মাসে কোটেশন')}</small><b>${money(sum('quotation'))}</b></div><div class="stat"><small>${L('Billed this month', 'এই মাসে বিল')}</small><b>${money(sum('bill'))}</b></div><div class="stat"><small>${L('Running projects', 'চলমান প্রজেক্ট')}</small><b>${projs.filter(x => x.status !== 'completed').length}</b></div>`;
-    const ti = Object.fromEntries(DT.map(t => [t[0], t]));
-    const rec = [...docs.map(r => Object.assign({ _t: ti[(r.data && r.data.dtype) || 'letter'] || ti.letter }, r)), ...projs.map(r => Object.assign({ _t: ['projects', 'briefcase', '#059669', L('Project', 'প্রজেক্ট')] }, r))]
-      .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
-    const R = $('#recent', v); if (!R) return;
-    R.innerHTML = rec.length ? rec.slice(0, 10).map(r => `<a class="ritem" href="#/app/${r.app}/${r.kind === 'project' ? 'p' : 'doc'}/${r.id}">${appIcon({ color: r._t[2], icon: r._t[1] }, 38)}<div class="ri-t"><b>${esc(r.title || r.ref_no || '—')}</b><small>${esc([r._t[3], r.ref_no, r.folder].filter(Boolean).join(' · '))}</small></div><div class="ri-r">${r.amount ? `<b>${money(r.amount)}</b>` : ''}<small>${fmtDate(r.updated_at)}</small></div></a>`).join('') : `<div class="empty sm">${ic('file')}<p>${L('Nothing yet. Tap a type above to create your first document.', 'এখনো কিছু নেই। উপরের যেকোনো টাইপে চাপ দিয়ে প্রথম ডকুমেন্ট তৈরি করুন।')}</p></div>`;
-  } catch (e) { const R = $('#recent', v); if (R) R.innerHTML = `<div class="empty sm"><p>${esc(errMsg(e))}</p></div>`; }
 }
 
 function appsPage() { MW.nav('#/'); }

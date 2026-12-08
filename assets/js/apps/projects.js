@@ -289,16 +289,10 @@ async function projectView(el, ctx, id) {
       $('#lCsv', body).onclick = () => download(p.title.replace(/\W+/g, '_') + '-ledger.csv', toCSV([['Date', 'Type', 'Name', 'Work', 'Qty', 'Rate', 'Expense', 'Paid', 'Bill', 'VAT/Tax', 'Collection', 'Method', 'Note'], ...shown.map(e => { const v = entryVals(e), d = e.data; return [e.doc_date, ET[d.type] ? ET[d.type].en : d.type, d.name, d.work, d.qty, d.rate, v.exp, v.subPaid, v.bill, v.vat, v.coll, d.method, d.note]; })]), 'text/csv');
       $('#lPrint', body).onclick = () => printStatement(p, ent, S.P);
     } else if (S.tab === 'docs') {
-      const all = (await DB.list('docs').catch(() => [])).filter(r => r.kind === 'doc' && r.parent_id === id);
-      const of = (t) => all.filter(r => ((r.data && r.data.dtype) || 'letter') === t);
-      const li = (r, t) => `<a class="ditem" href="#/app/docs/doc/${r.id}"><div class="di-main"><div class="di-top"><b class="mono">${esc(r.ref_no)}</b>${r.status === 'final' ? `<span class="chip ok sm">${L('Final', 'ফাইনাল')}</span>` : ''}</div><div class="di-title">${esc(r.title || '')}</div></div><div class="di-r"><b>${t === 'measurement' ? fmtNum(r.amount, 2) : money(r.amount)}</b><small>${fmtDate(r.doc_date)}</small></div></a>`;
-      const box = (t, icon, title, empty) => `<div class="card"><div class="row between"><h3>${ic(icon)} ${title}</h3><a class="btn sm pri" href="#/app/docs/new/${t}/p:${id}">${ic('plus')} ${L('New', 'নতুন')}</a></div><div class="dlist">${of(t).map(r => li(r, t)).join('') || `<p class="muted">${empty}</p>`}</div></div>`;
-      const other = all.filter(r => !['bill', 'measurement'].includes((r.data && r.data.dtype) || 'letter'));
-      body.innerHTML = `<div class="grid2 cols-lg">
-        ${box('bill', 'cash', L('Bills', 'বিল'), L('No bills yet', 'এখনো বিল নেই'))}
-        ${box('measurement', 'ruler', L('Measurements', 'মেজারমেন্ট'), L('No measurements yet', 'এখনো মেজারমেন্ট নেই'))}</div>
-        ${other.length ? `<div class="card"><h3>${ic('file')} ${L('Other linked documents', 'অন্যান্য যুক্ত ডকুমেন্ট')}</h3><div class="dlist">${other.map(r => li(r, 'x')).join('')}</div></div>` : ''}
-        <p class="muted small">${L('Tip: after a bill document is final, add it to the ledger as a “Bill (receivable)” entry so the due is calculated.', 'টিপস: বিল ডকুমেন্ট ফাইনাল হলে হিসাবে “বিল (প্রাপ্য)” এন্ট্রি দিন, তাহলে বাকি হিসাব হবে।')}</p>`;
+      // বিল ও মেজারমেন্ট এখন Documents অ্যাপে (সব টুলসহ এক এডিটর) — প্রজেক্টের নামে ফোল্ডার রাখলে খুঁজে পাওয়া সহজ
+      body.innerHTML = `<div class="card center"><h3>${ic('receipt')} ${L('Bills & Measurements', 'বিল ও মেজারমেন্ট')}</h3>
+        <p class="muted">${L('Bills and measurements are made in the Documents app (full editor with every tool). Tip: keep them in a folder named', 'বিল ও মেজারমেন্ট তৈরি হয় Documents অ্যাপে (সব টুলসহ পুরো এডিটর)। পরামর্শ: এগুলো এই নামের ফোল্ডারে রাখুন')} <b>${esc(p.title)}</b>.</p>
+        <div class="row gap wrap" style="justify-content:center"><a class="btn pri" href="./documents/?new=1">${ic('plus')} ${L('New bill / measurement', 'নতুন বিল / মেজারমেন্ট')}</a><a class="btn" href="./documents/">${ic('file')} ${L('Open Documents', 'Documents খুলুন')}</a></div></div>`;
     } else {
       const d = p.data || {};
       const row = (k, v) => v ? `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>` : '';
