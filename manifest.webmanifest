@@ -1,0 +1,17 @@
+{
+  "name": "My Workspace",
+  "short_name": "Workspace",
+  "description": "সব কাজ এক জায়গায় — কোটেশন, ওয়ার্ক অর্ডার, ডকুমেন্ট, প্রজেক্ট, বিল ও মেজারমেন্ট",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#e5007d",
+  "lang": "bn",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
