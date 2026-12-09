@@ -46,7 +46,7 @@ function menu() {
   const m = document.createElement('div'); m.className = 'mwmenu';
   m.innerHTML = `<div class="who"><b>${esc(MW.profile.full_name || L('My profile', 'আমার প্রোফাইল'))}</b>${esc(MW.mode === 'local' ? L('Local mode', 'লোকাল মোড') : (MW.profile.email || ''))}${admin ? ' · ' + L('Super admin', 'সুপার অ্যাডমিন') : ''}</div>
     <a href="./app.html#/settings/profile">👤 ${L('My profile & picture', 'আমার প্রোফাইল ও ছবি')}</a>
-    ${admin ? `<a href="./app.html#/settings/users">👥 ${L('Users & permissions', 'ইউজার ও অনুমতি')}</a><a href="./app.html#/settings/apps">🧩 ${L('Add app / link', 'অ্যাপ / লিংক যোগ')}</a>` : ''}
+    ${admin ? `<a href="./app.html#/settings/users">👥 ${L('Users & permissions', 'ইউজার ও অনুমতি')}</a>` : ''}
     ${admin ? `<a href="./app.html#/settings/connection">🔌 ${L('Database connection', 'ডাটাবেস সংযোগ')}</a>
     <a href="./app.html#/settings">⚙️ ${L('All settings', 'সব সেটিংস')}</a>` : ''}
     ${MW.mode === 'cloud' ? `<button type="button" class="danger" data-logout>⎋ ${L('Log out', 'লগআউট')}</button>` : ''}`;
@@ -87,8 +87,9 @@ function renderHome() {
   $('hAvatar').src = avatarSrc();
   const apps = appsList(), admin = p.role === 'admin' || MW.mode === 'local';
   $('hStats').innerHTML = `<span>🧩 ${apps.length} ${L('apps', 'টি অ্যাপ')}</span>` + (MW.mode === 'local' ? `<span>💻 ${L('Local mode', 'লোকাল মোড')}</span>` : admin ? '<span>★ Super Admin</span>' : `<span>👤 ${L('User', 'ইউজার')}</span>`);
-  $('appGrid').innerHTML = apps.map(a => `<a class="card app" style="--c:${esc(a.color)}" href="${esc(a.href)}"${a.ext ? ' target="_blank" rel="noopener"' : ''}>
-      <div class="ic">${esc(a.icon)}</div><div class="nm"><h3>${esc(a.name)}</h3><p>${esc(a.desc || '')}</p></div><div class="ft"><span></span><span class="go">→</span></div></a>`).join('') +
+  const cnt = $('appCount'); if (cnt) cnt.textContent = apps.length ? String(apps.length) : '';
+  $('appGrid').innerHTML = apps.map(a => `<a class="mwt" style="--c:${esc(a.color)}" href="${esc(a.href)}"${a.ext ? ' target="_blank" rel="noopener"' : ''}>
+      <span class="mwt-ic">${esc(a.icon)}</span><span class="mwt-bd"><b>${esc(a.name)}</b><small>${esc(a.desc || '')}</small></span><span class="mwt-ft"><span class="mwt-open">${a.ext ? L('Open link', 'লিংক খুলুন') : L('Open', 'খুলুন')}</span><span class="mwt-go">${a.ext ? '↗' : '→'}</span></span></a>`).join('') +
     (!apps.length ? `<div class="card" style="grid-column:1/-1;padding:22px;text-align:center"><b>${L('No app has been given to you yet.', 'আপনাকে এখনো কোনো অ্যাপ দেওয়া হয়নি।')}</b><p style="margin:6px 0 0;opacity:.75">${L('Ask the super admin to give you access.', 'সুপার অ্যাডমিনকে অ্যাপের অনুমতি দিতে বলুন।')}</p></div>` : '');
   if (MW.mode === 'local') { const n = $('localNote'); n.classList.remove('hidden'); n.innerHTML = `${L('Local mode: data stays only in this browser.', 'লোকাল মোড: ডাটা শুধু এই ব্রাউজারে থাকছে।')} <a href="./app.html#/settings/connection">${L('Connect Supabase', 'Supabase যুক্ত করুন')}</a>`; }
   tickClock();

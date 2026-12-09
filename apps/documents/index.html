@@ -8928,16 +8928,15 @@ function admTabs() {
   cards.forEach(function (c, i) {
     var h3 = c.querySelector('h3'), txt = h3 ? h3.textContent.replace(/^[^\wঅ-হ]+/, '').trim() : 'Settings ' + (i + 1);
     c.setAttribute('data-tab', txt); c.style.gridColumn = '1/-1';
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'pill admtab'; b.setAttribute('data-admtab', txt); b.innerHTML = '<span>' + admIcon(txt) + '</span> ' + esc(txt.length > 28 ? txt.slice(0, 26) + '…' : txt);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'admtab'; b.setAttribute('data-admtab', txt); b.innerHTML = '<i class="admi">' + admIcon(txt) + '</i><span class="admt">' + esc(txt) + '</span>';
     bar.appendChild(b);
   });
   g.parentNode.insertBefore(bar, g);
-  dragScroll(bar);
   var pick = function (name) {
     var ok = cards.some(function (c) { return c.getAttribute('data-tab') === name; }); if (!ok) name = cards[0].getAttribute('data-tab');
     ADMTAB = name; try { localStorage.setItem('scsw_admtab', name); } catch (e) {}
     cards.forEach(function (c) { c.style.display = c.getAttribute('data-tab') === name ? '' : 'none'; });
-    qsa('.admtab', bar).forEach(function (b) { var on = b.getAttribute('data-admtab') === name; b.classList.toggle('on', on); if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    qsa('.admtab', bar).forEach(function (b) { var on = b.getAttribute('data-admtab') === name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   };
   bar.addEventListener('click', function (e) { var b = e.target.closest('[data-admtab]'); if (b) pick(b.getAttribute('data-admtab')); });
   pick(ADMTAB);
@@ -8974,7 +8973,13 @@ renderAdmin = function () { _renderAdmin63.apply(this, arguments); try { admTabs
     /* share */
     '.shlink{display:flex;gap:6px}.shlink .inp{flex:1}.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:10px}.shgrid .btn{justify-content:center;text-decoration:none}' +
     /* admin tabs */
-    '.admtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin:10px 0 2px;padding:2px 2px 6px;cursor:grab;user-select:none;-webkit-user-select:none}.admtabs.dragging{cursor:grabbing}.admtabs .pill{height:34px;padding:0 12px;font-size:12.5px;flex:none}' +
+    '.admtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 14px}' +
+    '.admtab{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px;text-align:left;cursor:pointer;line-height:1.25;transition:all .15s}' +
+    '.admtab:hover{border-color:var(--pink-200);background:var(--pink-50)}' +
+    '.admi{flex:none;width:32px;height:32px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px}' +
+    '.admt{flex:1;min-width:0;overflow-wrap:anywhere}' +
+    '.admtab.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 6px 16px rgba(229,0,125,.28)}.admtab.on .admi{background:rgba(255,255,255,.22)}' +
+    '@media (max-width:520px){.admtabs{grid-template-columns:1fr 1fr;gap:7px}.admtab{padding:7px 9px;gap:8px;font-size:12.5px}.admi{width:28px;height:28px;font-size:14px}}' +
     '.nav{cursor:grab}.nav.dragging{cursor:grabbing}' +
     /* compact right panel */
     '.props{width:296px;padding:8px 9px 80px!important}.props h3{font-size:12.5px}.props .grp{border-radius:10px}' +

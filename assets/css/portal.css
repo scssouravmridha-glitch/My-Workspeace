@@ -621,3 +621,39 @@ img[data-scs-logo]:not([src]), img[data-scs-logo][src=""] { visibility: hidden; 
 .ftbl td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: center; vertical-align: middle; }
 .ftbl tbody tr:hover { background: var(--soft); }
 .ftbl .small { font-size: 11px; }
+/* =====================================================================
+ *  v1.3.3 — হোম পেজের অ্যাপ কার্ড (নতুন ডিজাইন)
+ *  নতুন class (.mwgrid / .mwt) তাই পুরনো .app নিয়মের সাথে মেশে না।
+ * ===================================================================== */
+.apphead .apc { font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); }
+.mwgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; position: relative; }
+@media (min-width: 640px) { .mwgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 980px) { .mwgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mwt { --c: var(--brand); position: relative; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 14px; min-height: 172px; border-radius: 24px; text-decoration: none; color: var(--ink); overflow: hidden; isolation: isolate;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, var(--card)) 0%, var(--card) 62%);
+  border: 1px solid color-mix(in srgb, var(--c) 20%, var(--line));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px color-mix(in srgb, var(--c) 10%, transparent);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; animation: mwIn .5s cubic-bezier(.2, .8, .2, 1) both; -webkit-tap-highlight-color: transparent; }
+.mwt::before { content: ""; position: absolute; z-index: -1; right: -48px; top: -48px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); transition: transform .35s; }
+.mwt::after { content: ""; position: absolute; z-index: -1; left: -34px; bottom: -64px; width: 150px; height: 150px; border-radius: 50%; background: color-mix(in srgb, var(--c) 6%, transparent); }
+.mwt:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c) 48%, var(--line)); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 22px 44px color-mix(in srgb, var(--c) 22%, transparent); }
+.mwt:hover::before { transform: scale(1.35); }
+.mwt:active { transform: scale(.98); }
+.mwt:focus-visible { outline: 3px solid color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 2px; }
+.mwt-ic { position: relative; width: 58px; height: 58px; border-radius: 19px; display: grid; place-items: center; font-size: 30px; line-height: 1; flex: none; overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c));
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--c) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.mwt-ic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 55%); pointer-events: none; }
+.mwt-ic img { width: 100%; height: 100%; object-fit: cover; }
+.mwt-bd { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mwt-bd b { font-size: 16px; font-weight: 800; letter-spacing: -.2px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mwt-bd small { font-size: 12.5px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mwt-ft { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mwt-open { font-size: 12px; font-weight: 800; letter-spacing: .2px; color: color-mix(in srgb, var(--c) 70%, var(--ink)); }
+.mwt-go { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 15px; font-weight: 800; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); transition: background .18s, color .18s, transform .18s; }
+.mwt:hover .mwt-go { background: var(--c); color: #fff; transform: translateX(3px); }
+.mwt:nth-child(2) { animation-delay: .05s; } .mwt:nth-child(3) { animation-delay: .1s; } .mwt:nth-child(4) { animation-delay: .15s; }
+.mwt:nth-child(5) { animation-delay: .2s; } .mwt:nth-child(6) { animation-delay: .25s; } .mwt:nth-child(n+7) { animation-delay: .3s; }
+@keyframes mwIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (max-width: 380px) { .mwt { min-height: 156px; padding: 14px 13px 12px; } .mwt-ic { width: 52px; height: 52px; font-size: 27px; border-radius: 17px; } .mwt-bd b { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .mwt { animation: none; transition: none; } .mwt:hover { transform: none; } }

@@ -17,12 +17,12 @@ window.MW_APPS = [
   },
   {
     key: 'hisab',
-    name: 'Hisab',
-    name_bn: 'হিসাব',
+    name: 'My Account',
+    name_bn: 'মাই অ্যাকাউন্ট',
     path: 'apps/hisab/',
     icon: '💰',
     color: '#059669',
-    desc: 'Separate ledgers: office, family, picnic — who owes whom',
-    desc_bn: 'অফিস, বাড়ি, পিকনিক — আলাদা আলাদা হিসাব, কে কত পাবে'
+    desc: 'Separate ledgers for office, family and trips — see who owes whom',
+    desc_bn: 'অফিস, বাড়ি, পিকনিক — আলাদা আলাদা খাতায় হিসাব, কে কত পাবে'
   }
 ];
