@@ -190,3 +190,18 @@ function scsPdfRemove(id, pin) {
     return { ok: true, path: x.path };
   });
 }
+
+/* ---------------------------------------------------------------------
+ *  My Doc: হেডার ও ফুটার লাইব্রেরি (নিজের বানানো, একাধিক; একটা ডিফল্ট)
+ * ------------------------------------------------------------------- */
+function mwHfList() {
+  try { var raw = PropertiesService.getScriptProperties().getProperty('MW_HF'); return raw ? JSON.parse(String(raw)) : []; } catch (e) { return []; }
+}
+function mwHfSave(json) {
+  var arr = JSON.parse(String(json || '[]'));
+  if (!Array.isArray(arr)) throw new Error('Invalid data');
+  var str = JSON.stringify(arr.slice(0, 60));
+  if (str.length > 400000) throw new Error('Too many / too large headers & footers (big pictures). Delete some first. / হেডার-ফুটার বেশি বড় (বড় ছবি)। কয়েকটা মুছে আবার চেষ্টা করুন।');
+  PropertiesService.getScriptProperties().setProperty('MW_HF', str);
+  return true;
+}

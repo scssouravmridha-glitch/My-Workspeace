@@ -54,12 +54,13 @@
 
   /* ---------- Letter (চিঠি / আবেদন) ---------- */
   function buildLetter(doc) {
-    var w = W(doc), hdr = mkHeader(doc, w);
-    hdr.fields = [F('qno', 'Ref No:', '', 'l', 1), F('date', 'Date:', fmtDate(doc.dateISO), 'r'), F('to', 'To,', '', 'f'), F('attn', '', 'Designation', 'f'), F('client', '', 'Organization Name', 'f', 1), F('loc', '', 'Address', 'f')];
+    // হেডার/ফুটার নেই — নিজের সেভ করা ডিফল্ট থাকলে সেটাই বসে (ফাইল → হেডার ও ফুটার)
+    var w = W(doc);
+    var date = mkTextEl(doc, w, 'Date: ' + fmtDate(doc.dateISO), 13, 'l');
+    var to = mkTextEl(doc, w, 'To,<br>Designation<br><b>Organization Name</b><br>Address', 13, 'l');
     var subj = Object.assign(mkTextEl(doc, w, '<b>Subject: ……</b>', 13, 'l'), { subj: 1 });
-    var body = mkTextEl(doc, w, 'Dear Sir / Madam,<br><br>Write your letter here…<br><br>Thank you.', 13, 'l');
-    var sig = mkSigEl(doc, w); sig.count = 1;
-    doc.kind = 'letter'; doc.els = [hdr, subj, body, sig]; S.tidy = true;
+    var body = mkTextEl(doc, w, 'Dear Sir / Madam,<br><br>Write your letter here…<br><br>Thank you.<br><br><br>Your name', 13, 'l');
+    doc.kind = 'letter'; doc.els = [date, to, subj, body]; S.tidy = true;
   }
   /* ---------- CV / Resume (সিভি) ---------- */
   function buildCV(doc) {
@@ -80,7 +81,7 @@
     pers.t.rows = pers.t.rows.concat([{ h: 26, cells: [C0("Father's Name", { a: 'l' }), C0('', { a: 'l' })] }, { h: 26, cells: [C0("Mother's Name", { a: 'l' }), C0('', { a: 'l' })] }, { h: 26, cells: [C0('Date of Birth', { a: 'l' }), C0('', { a: 'l' })] }, { h: 26, cells: [C0('Nationality', { a: 'l' }), C0('Bangladeshi', { a: 'l' })] }, { h: 26, cells: [C0('Permanent Address', { a: 'l' }), C0('', { a: 'l' })] }]);
     pers.t.cols = [Math.round(w * 0.32), w - Math.round(w * 0.32)];
     var decl = mkTextEl(doc, w, 'I hereby declare that the information given above is true and correct to the best of my knowledge.', 12.5, 'l');
-    var sig = mkSigEl(doc, w); sig.count = 1; if (sig.list && sig.list[0]) { sig.list[0].title = ''; sig.list[0].name = 'YOUR NAME'; sig.list[0].designation = ''; sig.list[0].org = ''; }
+    var sig = mkTextEl(doc, w, '<br><br>……………………………<br>YOUR NAME', 12.5, 'l');
     doc.kind = 'cv'; doc.els = [name, contact, sec('Career Objective'), obj, sec('Educational Qualification'), tb(['Exam / Degree', 'Institution', 'Board / University', 'Year', 'Result'], 3), sec('Work Experience'), exp, sec('Skills'), skills, sec('Personal Information'), pers, sec('Declaration'), decl, sig];
     S.tidy = true;
   }
@@ -111,7 +112,7 @@
     blank:       { ic: '📄', en: 'Blank page', bn: 'ফাঁকা পেজ', den: 'Start from an empty page and add anything', dbn: 'খালি পেজে নিজের মতো লিখুন' },
     darkhast:    { ic: '📝', en: 'Darkhast (Bangla application)', bn: 'দরখাস্ত (বাংলা)', den: 'To, subject, body, applicant — in Bangla', dbn: 'বরাবর, বিষয়, মূল লেখা, নিবেদক' },
     application: { ic: '🗂️', en: 'Application (English)', bn: 'Application (ইংরেজি)', den: 'Job / leave / any application in English', dbn: 'চাকরি, ছুটি বা যেকোনো আবেদন — ইংরেজিতে' },
-    letter:      { ic: '✉️', en: 'Letter', bn: 'চিঠি', den: 'Header, to, subject, body, signature', dbn: 'হেডার, প্রাপক, বিষয়, মূল লেখা, স্বাক্ষর' },
+    letter:      { ic: '✉️', en: 'Letter', bn: 'চিঠি', den: 'Date, to, subject, body', dbn: 'তারিখ, প্রাপক, বিষয়, মূল লেখা' },
     cv:          { ic: '👤', en: 'CV / Resume', bn: 'সিভি / রেজিউমি', den: 'Objective, education, experience, skills, personal info', dbn: 'উদ্দেশ্য, শিক্ষা, অভিজ্ঞতা, দক্ষতা, ব্যক্তিগত তথ্য' }
   };
   window.MW_TPL_NEXT = null;
