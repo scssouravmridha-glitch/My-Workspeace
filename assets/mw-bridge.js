@@ -1,6 +1,6 @@
 /* =====================================================================
  *  My Workspace — ডকুমেন্ট ইঞ্জিনের সংযোগ (bridge)
- *  ডকুমেন্ট অ্যাপের (documents/) ইঞ্জিন একটা ছোট "SCS" অবজেক্ট চায় — সেটা এখানে,
+ *  ডকুমেন্ট অ্যাপের (apps/documents/) ইঞ্জিন একটা ছোট "SCS" অবজেক্ট চায় — সেটা এখানে,
  *  My Workspace এর লগইন (Supabase Auth) আর mw_profiles দিয়ে।
  *   - Supabase সেট করা থাকলে: My Workspace এ লগইন করা অ্যাকাউন্টই এখানে চলে
  *     (লগইন না থাকলে হোম পেজে ফেরত যায়)। Super admin = ডকুমেন্টের Admin।
@@ -9,7 +9,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  var ROOT = new URL('../', location.href).href;            // My Workspace এর মূল ঠিকানা
+  var ROOT = new URL('../../', location.href).href;            // My Workspace এর মূল ঠিকানা
   var BUCKET = 'mw-files';
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   var o = lsGet('mw_conn', null) || {}, c = window.MW_CONFIG || {};

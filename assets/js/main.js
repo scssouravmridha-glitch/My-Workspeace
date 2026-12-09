@@ -222,7 +222,7 @@ function renderBnav() {
   const el = $('#bnav'); if (!el) return; const h = location.hash || '#/';
   const it = (href, icon, label, on) => `<a href="${href}" class="${on ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
   el.innerHTML = it('./', 'home', L('Home', 'হোম'), false) +
-    (canApp('mydoc') ? it('./documents/', 'file', 'My Doc', false) : '') +
+    (canApp('mydoc') ? it('./apps/documents/', 'file', 'My Doc', false) : '') +
     it(isAdmin() ? '#/settings' : '#/settings/profile', isAdmin() ? 'gear' : 'user', isAdmin() ? L('Settings', 'সেটিংস') : L('My profile', 'আমার প্রোফাইল'), h.startsWith('#/settings'));
 }
 
@@ -239,7 +239,7 @@ function profileMenu() {
 
 /* নতুন কিছু তৈরি (+ বাটন) */
 function quickNew() {
-  const items = [{ icon: 'file', label: L('New document (quotation, bill, CV …)', 'নতুন ডকুমেন্ট (কোটেশন, বিল, সিভি …)'), run: () => { location.href = './documents/?new=1'; } },
+  const items = [{ icon: 'file', label: L('New document (quotation, bill, CV …)', 'নতুন ডকুমেন্ট (কোটেশন, বিল, সিভি …)'), run: () => { location.href = './apps/documents/?new=1'; } },
     { icon: 'briefcase', label: L('Project / expense entry', 'প্রজেক্ট / খরচের এন্ট্রি'), run: () => MW.nav('#/app/projects') }];
   menu(items, L('Create new', 'নতুন তৈরি করুন'));
 }
@@ -272,14 +272,14 @@ function quickSettings() {
   s.$('#qsTheme').onclick = () => { toggleTheme(); s.close(); quickSettings(); };
   s.$('#qsColor').onclick = (e) => { if (e.target.id !== 'qsAcc') s.$('#qsAcc').click(); };
   s.$('#qsAcc').oninput = (e) => { LS.set('accent', e.target.value); applyTheme(); };
-  s.$('#qsDoc').onclick = () => { s.close(); location.href = './documents/'; };
+  s.$('#qsDoc').onclick = () => { s.close(); location.href = './apps/documents/'; };
   s.$('#qsBrand').onclick = go('#/settings/branding'); s.$('#qsProf').onclick = go('#/settings/profile'); s.$('#qsAll').onclick = go('#/settings');
 }
 /* ⋮ — বাড়তি অপশন */
 function mainMenu() {
   menu([
     { icon: 'home', label: L('Home', 'হোম'), run: () => { location.href = './'; } },
-    canApp('mydoc') ? { icon: 'file', label: 'My Doc', run: () => { location.href = './documents/'; } } : null,
+    canApp('mydoc') ? { icon: 'file', label: 'My Doc', run: () => { location.href = './apps/documents/'; } } : null,
     '-',
     { icon: 'user', label: L('My profile', 'আমার প্রোফাইল'), run: () => MW.nav('#/settings/profile') },
     ...(isAdmin() ? [{ icon: 'users', label: L('Users & approval', 'ইউজার ও অনুমোদন'), run: () => MW.nav('#/settings/users') },

@@ -6,6 +6,7 @@
  * ===================================================================== */
 export const APPS = [
   // হোম পেজের অ্যাপ (হোম পেজ নিজে পড়ে assets/apps.js থেকে; এখানে শুধু সেটিংস → অ্যাপ এর জন্য)
-  { key: 'mydoc', href: './documents/', icon: 'file', color: '#e91e63', en: 'My Doc', bn: 'My Doc', den: 'Applications, letters, CV and everyday documents', dbn: 'দরখাস্ত, অ্যাপ্লিকেশন, চিঠি, সিভি ও প্রতিদিনের ডকুমেন্ট' }
+  { key: 'mydoc', href: './apps/documents/', icon: 'file', color: '#e91e63', en: 'My Doc', bn: 'My Doc', den: 'Applications, letters, CV and everyday documents', dbn: 'দরখাস্ত, অ্যাপ্লিকেশন, চিঠি, সিভি ও প্রতিদিনের ডকুমেন্ট' },
+  { key: 'hisab', href: './apps/hisab/', icon: 'cash', color: '#059669', en: 'Hisab', bn: 'হিসাব', den: 'Separate ledgers: office, family, picnic — who owes whom', dbn: 'অফিস, বাড়ি, পিকনিক — আলাদা আলাদা হিসাব, কে কত পাবে' }
 ];
 export const appByKey = (k) => APPS.find(a => a.key === k);
