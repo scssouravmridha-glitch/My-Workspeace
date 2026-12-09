@@ -405,6 +405,8 @@ export async function saveProfile(p) {
   if (error) throw error; MW.profile = data; emit({ type: 'profile' }); return data;
 }
 export const isAdmin = () => !!MW.profile && (MW.profile.role === 'admin' || MW.mode === 'local');
+/** এই অ্যাপ দেখার অনুমতি: সুপার অ্যাডমিন সব, সাধারণ ইউজার শুধু যা দেওয়া আছে (mw_profiles.apps) */
+export const canApp = (key) => isAdmin() || (!!MW.profile && Array.isArray(MW.profile.apps) && MW.profile.apps.includes(key));
 
 /* =====================================================================
  *  UI HELPERS

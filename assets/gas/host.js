@@ -311,6 +311,7 @@
     if (!window.SCS) { setTimeout(boot, 30); return; }
     if (SCS.local) return localBoot();
     SCS.bootApp(APP, [], H.bootOpts || {});
+    SCS.ready.catch(function () {});
     SCS.ready.then(function (meInfo) {
       return Promise.all([SCS.accessToken(), profilesForEngine(), rekeysForEngine()]).then(function (r) {
         var cfg = {
@@ -328,7 +329,7 @@
         // রিয়েল-টাইম: এই অ্যাপের কোনো শিট অন্য কেউ বদলালে
         SCS.live && liveWatch();
       });
-    });
+    }).catch(function (e) { if (e && /^(pending|no-app)$/.test(e.message)) return; console.warn(e); if (window.SCS && SCS.startError) SCS.startError(e && e.message); });
   }
   /* ---------------- v40: রিয়েল-টাইম ----------------
    *  (১) ডাটাবেস থেকে সাথে সাথে খবর (Realtime)

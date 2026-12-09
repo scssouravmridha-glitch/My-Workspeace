@@ -33,10 +33,13 @@ const IC = {
 function avatarSrc() { return (MW.profile && MW.profile.avatar_url) || './assets/img/icon-192.png'; }
 function topBar(loggedIn) {
   const lang = `<button type="button" class="chip" id="tLang">${MW.lang === 'bn' ? 'EN' : 'বাং'}</button>`;
-  $('topAct').innerHTML = lang + (loggedIn ? `<a class="chip" href="./app.html#/settings" title="${L('Settings', 'সেটিংস')}">${IC.gear}</a><button type="button" class="chip" id="tMenu" title="${L('Menu', 'মেনু')}"><img class="av-s" src="${esc(avatarSrc())}" alt="">${IC.more}</button>` : '');
+  $('topAct').innerHTML = lang + (loggedIn ? `${isAdm() ? `<a class="chip" href="./app.html#/settings" title="${L('Settings', 'সেটিংস')}">${IC.gear}</a>` : ''}<button type="button" class="chip" id="tMenu" title="${L('Menu', 'মেনু')}"><img class="av-s" src="${esc(avatarSrc())}" alt="">${IC.more}</button>` : '');
   $('tLang').onclick = () => { setLang(MW.lang === 'bn' ? 'en' : 'bn'); location.reload(); };
   if (loggedIn) $('tMenu').onclick = (e) => { e.stopPropagation(); menu(); };
 }
+const isAdm = () => !!MW.profile && (MW.profile.role === 'admin' || MW.mode === 'local');
+/** সুপার অ্যাডমিন সব অ্যাপ দেখে; সাধারণ ইউজার শুধু যা তাকে দেওয়া হয়েছে */
+const canApp = (k) => isAdm() || (!!MW.profile && Array.isArray(MW.profile.apps) && MW.profile.apps.includes(k));
 function menu() {
   const old = document.querySelector('.mwmenu'); if (old) { old.remove(); return; }
   const admin = MW.profile && (MW.profile.role === 'admin' || MW.mode === 'local');
@@ -44,8 +47,8 @@ function menu() {
   m.innerHTML = `<div class="who"><b>${esc(MW.profile.full_name || L('My profile', 'আমার প্রোফাইল'))}</b>${esc(MW.mode === 'local' ? L('Local mode', 'লোকাল মোড') : (MW.profile.email || ''))}${admin ? ' · ' + L('Super admin', 'সুপার অ্যাডমিন') : ''}</div>
     <a href="./app.html#/settings/profile">👤 ${L('My profile & picture', 'আমার প্রোফাইল ও ছবি')}</a>
     ${admin ? `<a href="./app.html#/settings/users">👥 ${L('Users & permissions', 'ইউজার ও অনুমতি')}</a><a href="./app.html#/settings/apps">🧩 ${L('Add app / link', 'অ্যাপ / লিংক যোগ')}</a>` : ''}
-    <a href="./app.html#/settings/connection">🔌 ${L('Database connection', 'ডাটাবেস সংযোগ')}</a>
-    <a href="./app.html#/settings">⚙️ ${L('All settings', 'সব সেটিংস')}</a>
+    ${admin ? `<a href="./app.html#/settings/connection">🔌 ${L('Database connection', 'ডাটাবেস সংযোগ')}</a>
+    <a href="./app.html#/settings">⚙️ ${L('All settings', 'সব সেটিংস')}</a>` : ''}
     ${MW.mode === 'cloud' ? `<button type="button" class="danger" data-logout>⎋ ${L('Log out', 'লগআউট')}</button>` : ''}`;
   document.body.appendChild(m);
   const close = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', close); } };
@@ -57,11 +60,11 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-logout]'
 function appsList() {
   const sys = getSetting('system', {}) || {};
   const ov = sys.apps || {};
-  const own = (window.MW_APPS || []).filter(a => !(ov[a.key] && ov[a.key].hidden)).map(a => ({
+  const own = (window.MW_APPS || []).filter(a => !(ov[a.key] && ov[a.key].hidden) && canApp(a.key)).map(a => ({ key: a.key,
     name: (ov[a.key] && ov[a.key].name) || (MW.lang === 'bn' && a.name_bn ? a.name_bn : a.name),
     desc: MW.lang === 'bn' && a.desc_bn ? a.desc_bn : a.desc, color: (ov[a.key] && ov[a.key].color) || a.color, icon: (ov[a.key] && ov[a.key].emoji) || a.icon, href: a.path, ext: /^https?:/i.test(a.path || '')
   }));
-  const links = (sys.links || []).filter(l => !l.hidden && l.url).map(l => ({ name: l.name, desc: String(l.url).replace(/^https?:\/\//, '').slice(0, 40), color: l.color || '#475569', icon: l.emoji || '🔗', href: l.url, ext: true }));
+  const links = (sys.links || []).filter(l => !l.hidden && l.url && canApp('link:' + l.id)).map(l => ({ key: 'link:' + l.id, name: l.name, desc: String(l.url).replace(/^https?:\/\//, '').slice(0, 40), color: l.color || '#475569', icon: l.emoji || '🔗', href: l.url, ext: true }));
   return own.concat(links);
 }
 let clockT = null;
@@ -86,7 +89,7 @@ function renderHome() {
   $('hStats').innerHTML = `<span>🧩 ${apps.length} ${L('apps', 'টি অ্যাপ')}</span>` + (MW.mode === 'local' ? `<span>💻 ${L('Local mode', 'লোকাল মোড')}</span>` : admin ? '<span>★ Super Admin</span>' : `<span>👤 ${L('User', 'ইউজার')}</span>`);
   $('appGrid').innerHTML = apps.map(a => `<a class="card app" style="--c:${esc(a.color)}" href="${esc(a.href)}"${a.ext ? ' target="_blank" rel="noopener"' : ''}>
       <div class="ic">${esc(a.icon)}</div><div class="nm"><h3>${esc(a.name)}</h3><p>${esc(a.desc || '')}</p></div><div class="ft"><span></span><span class="go">→</span></div></a>`).join('') +
-    (admin ? `<a class="card app add" style="--c:#94a3b8" href="./app.html#/settings/apps"><div class="ic">＋</div><div class="nm"><h3>${L('Add app / link', 'অ্যাপ / লিংক যোগ')}</h3><p>${L('Put your other apps here', 'আপনার অন্য অ্যাপগুলো এখানে রাখুন')}</p></div><div class="ft"><span></span><span class="go">→</span></div></a>` : '');
+    (!apps.length ? `<div class="card" style="grid-column:1/-1;padding:22px;text-align:center"><b>${L('No app has been given to you yet.', 'আপনাকে এখনো কোনো অ্যাপ দেওয়া হয়নি।')}</b><p style="margin:6px 0 0;opacity:.75">${L('Ask the super admin to give you access.', 'সুপার অ্যাডমিনকে অ্যাপের অনুমতি দিতে বলুন।')}</p></div>` : '');
   if (MW.mode === 'local') { const n = $('localNote'); n.classList.remove('hidden'); n.innerHTML = `${L('Local mode: data stays only in this browser.', 'লোকাল মোড: ডাটা শুধু এই ব্রাউজারে থাকছে।')} <a href="./app.html#/settings/connection">${L('Connect Supabase', 'Supabase যুক্ত করুন')}</a>`; }
   tickClock();
   show('vHome');
@@ -160,7 +163,7 @@ async function start() {
   if (MW.mode === 'cloud' && !live) {
     try {
       live = MW.sb.channel('mw-home-' + Math.random().toString(36).slice(2, 8))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'mw_profiles', filter: 'id=eq.' + MW.user.id }, (x) => { const n = x.new || {}; if (n.status !== MW.profile.status || n.role !== MW.profile.role) location.reload(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'mw_profiles', filter: 'id=eq.' + MW.user.id }, (x) => { const n = x.new || {}; if (n.status !== MW.profile.status || n.role !== MW.profile.role || String(n.apps || '') !== String(MW.profile.apps || '')) location.reload(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'mw_settings' }, async () => { await loadSettings().catch(() => {}); if (!$('vHome').classList.contains('hidden')) renderHome(); })
         .subscribe();
     } catch (e) { /* লাইভ না চললেও হোম চলে */ }

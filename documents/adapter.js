@@ -202,7 +202,7 @@
 })();
 
 /* SCS: বিজয় (ANSI) → ইউনিকোড — লেখা সিলেক্ট করলে পাশে ছোট বাটন; ⚙ মেনুতেও */
-(function () { if (window.SCS && SCS.loadScript) SCS.loadScript(SCS.url('/assets/bangla-convert.js?v=1.3.0')); })();
+(function () { if (window.SCS && SCS.loadScript) SCS.loadScript(SCS.url('/assets/bangla-convert.js?v=1.3.1')); })();
 
 /* =====================================================================
  *  লেটারহেড প্যাড (v41)
@@ -800,9 +800,9 @@
 
 window.SCS_TOOLS_OWN = 1;   /* this app has its own toolbar menu (above) */
 /* compact document list + title editing (assets/scs-doclist.js) */
-(function () { var s = document.createElement('script'); s.src = '../assets/scs-doclist.js?v=1.3.0'; document.body.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '../assets/scs-doclist.js?v=1.3.1'; document.body.appendChild(s); })();
 /* v74: keep formatting inside elements; autosave does not move the cursor */
-(function () { var s = document.createElement('script'); s.src = '../assets/scs-richtext.js?v=1.3.0'; document.body.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '../assets/scs-richtext.js?v=1.3.1'; document.body.appendChild(s); })();
 
 /* =====================================================================
  *  v70: সিগনেচারের নিচে তারিখ — ডান প্যানেলে প্রতিটি সিগনেচারের পাশে অন/অফ

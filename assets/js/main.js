@@ -1,7 +1,7 @@
 /* =====================================================================
  *  My Workspace — অ্যাপ শেল: লগইন, হোম পেজ, নেভিগেশন, রাউটার
  * ===================================================================== */
-import { MW, $, $$, esc, ic, L, toast, errMsg, sheet, menu, initBackend, Auth, loadProfile, loadSettings, applyTheme, setLang, startRealtime, flushOutbox, updateNetBadge, DB, onData, avatar, fmtDate, money, isAdmin, connConfig, LS, getSetting } from './core.js';
+import { MW, $, $$, esc, ic, L, toast, errMsg, sheet, menu, initBackend, Auth, loadProfile, loadSettings, applyTheme, setLang, startRealtime, flushOutbox, updateNetBadge, DB, onData, avatar, fmtDate, money, isAdmin, canApp, connConfig, LS, getSetting } from './core.js';
 import { APPS, appByKey } from './registry.js';
 
 const view = () => $('#view');
@@ -16,7 +16,7 @@ export function appList({ all = false } = {}) {
     return Object.assign({}, a, { name: o.name || L(a.en, a.bn), desc: L(a.den, a.dbn), color: o.color || a.color, icon: o.icon || a.icon, emoji: o.emoji || '', hidden: !!o.hidden, order: o.order != null ? o.order : i });
   });
   ((MW.sys && MW.sys.links) || []).forEach((l, i) => list.push({ key: 'link:' + l.id, link: l.url, name: l.name, desc: l.url.replace(/^https?:\/\//, '').slice(0, 40), color: l.color || '#475569', icon: 'link', emoji: l.emoji || '', hidden: !!l.hidden, order: l.order != null ? l.order : 100 + i }));
-  return list.filter(a => all || !a.hidden).sort((a, b) => a.order - b.order);
+  return list.filter(a => all || (!a.hidden && canApp(a.key))).sort((a, b) => a.order - b.order);
 }
 MW.appList = appList;
 /** অ্যাপ টাইলের ঠিকানা: আলাদা পেজ (href), বাইরের লিংক (link) অথবা ভেতরের অংশ (#/app/key) */
@@ -208,8 +208,8 @@ function renderSide() {
     <a href="./">${ic('home')}<span>${L('Home', 'হোম')}</span></a>
     <div class="slabel">${L('Apps', 'অ্যাপ')}</div>
     ${appList().map(a => `<a href="${esc(appHref(a))}" ${a.link ? 'target="_blank" rel="noopener"' : ''} class="${a.module && h.startsWith('#/app/' + a.key) ? 'on' : ''}">${appIcon(a, 26)}<span>${esc(a.name)}</span></a>`).join('')}
-    <div class="slabel">${L('Settings', 'সেটিংস')}</div>
-    <a href="#/settings" class="${h.startsWith('#/settings') ? 'on' : ''}">${ic('gear')}<span>${L('System Settings', 'সিস্টেম সেটিংস')}</span></a>
+    ${isAdmin() ? `<div class="slabel">${L('Settings', 'সেটিংস')}</div>
+    <a href="#/settings" class="${h.startsWith('#/settings') ? 'on' : ''}">${ic('gear')}<span>${L('System Settings', 'সিস্টেম সেটিংস')}</span></a>` : ''}
   </nav>
   <div class="sfoot"><button class="suser" id="sUser">${avatar(MW.profile, 34)}<div><b>${esc(MW.profile.full_name || L('My profile', 'আমার প্রোফাইল'))}</b><small>${esc(MW.mode === 'local' ? L('Local mode', 'লোকাল মোড') : (MW.profile.email || ''))}</small></div></button>
   <button class="ibtn" id="sTheme" title="Theme">${ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div>`;
@@ -222,14 +222,14 @@ function renderBnav() {
   const el = $('#bnav'); if (!el) return; const h = location.hash || '#/';
   const it = (href, icon, label, on) => `<a href="${href}" class="${on ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
   el.innerHTML = it('./', 'home', L('Home', 'হোম'), false) +
-    it('./documents/', 'file', 'My Doc', false) +
-    it('#/settings', 'gear', L('Settings', 'সেটিংস'), h.startsWith('#/settings'));
+    (canApp('mydoc') ? it('./documents/', 'file', 'My Doc', false) : '') +
+    it(isAdmin() ? '#/settings' : '#/settings/profile', isAdmin() ? 'gear' : 'user', isAdmin() ? L('Settings', 'সেটিংস') : L('My profile', 'আমার প্রোফাইল'), h.startsWith('#/settings'));
 }
 
 function profileMenu() {
   menu([
     { icon: 'user', label: L('My profile', 'আমার প্রোফাইল'), run: () => MW.nav('#/settings/profile') },
-    { icon: 'gear', label: L('System Settings', 'সিস্টেম সেটিংস'), run: () => MW.nav('#/settings') },
+    isAdmin() ? { icon: 'gear', label: L('System Settings', 'সিস্টেম সেটিংস'), run: () => MW.nav('#/settings') } : null,
     { icon: document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', label: L('Toggle dark mode', 'ডার্ক / লাইট মোড'), run: toggleTheme },
     { icon: 'words', label: MW.lang === 'bn' ? 'English' : 'বাংলা', run: () => { setLang(MW.lang === 'bn' ? 'en' : 'bn'); refreshDT(); renderShell(); route(); } },
     '-',
@@ -250,6 +250,7 @@ let DT = []; const refreshDT = () => { DT = DT_RAW.map(t => [t[0], t[1], t[2], L
 
 /* ⚙️ — গুরুত্বপূর্ণ সেটিংস (দ্রুত) */
 function quickSettings() {
+  if (!isAdmin()) { MW.nav('#/settings/profile'); return; }
   const dark = document.documentElement.dataset.theme === 'dark';
   const cfg = getSetting('app:docs', {});
   const hs = cfg.headers || []; const dh = hs.find(h => h.default);
@@ -278,14 +279,14 @@ function quickSettings() {
 function mainMenu() {
   menu([
     { icon: 'home', label: L('Home', 'হোম'), run: () => { location.href = './'; } },
-    { icon: 'file', label: 'My Doc', run: () => { location.href = './documents/'; } },
+    canApp('mydoc') ? { icon: 'file', label: 'My Doc', run: () => { location.href = './documents/'; } } : null,
     '-',
     { icon: 'user', label: L('My profile', 'আমার প্রোফাইল'), run: () => MW.nav('#/settings/profile') },
-    { icon: 'users', label: L('Users & approval', 'ইউজার ও অনুমোদন'), run: () => MW.nav('#/settings/users') },
+    ...(isAdmin() ? [{ icon: 'users', label: L('Users & approval', 'ইউজার ও অনুমোদন'), run: () => MW.nav('#/settings/users') },
     { icon: 'db', label: L('Backup & data', 'ব্যাকআপ ও ডাটা'), run: () => MW.nav('#/settings/data') },
     { icon: 'cloud', label: L('Database connection', 'ডাটাবেস সংযোগ'), run: () => MW.nav('#/settings/connection') },
     { icon: 'grid', label: L('Extra links / apps', 'বাড়তি লিংক / অ্যাপ'), run: () => MW.nav('#/settings/apps') },
-    { icon: 'info', label: L('About & install app', 'অ্যাপ সম্পর্কে ও ইনস্টল'), run: () => MW.nav('#/settings/about') },
+    { icon: 'info', label: L('About & install app', 'অ্যাপ সম্পর্কে ও ইনস্টল'), run: () => MW.nav('#/settings/about') }] : []),
     '-',
     MW.mode === 'cloud' ? { icon: 'logout', label: L('Sign out', 'লগআউট'), danger: true, run: () => Auth.signOut() } : null
   ], MW.profile.full_name || MW.sys.appName || '');
@@ -319,10 +320,11 @@ async function route() {
   const v = view(); v.className = ''; v.scrollTop = 0; window.scrollTo(0, 0);
   if (!parts.length) { location.replace('./'); return; }   // হোম = index.html (পোর্টাল)
   if (parts[0] === 'apps') return appsPage();
+  if (parts[0] === 'settings' && !isAdmin() && !['profile', 'appearance'].includes(parts[1])) { location.replace('#/settings/profile'); return; }
   if (parts[0] === 'settings') return loadModule('settings', v, { params: parts.slice(1), key: 'settings' });
   if (parts[0] === 'app') {
     const a = appList({ all: true }).find(x => x.key === parts[1]);
-    if (!a) { v.innerHTML = `<div class="empty">${L('App not found', 'অ্যাপ পাওয়া যায়নি')}</div>`; return; }
+    if (!a || !canApp(a.key)) { v.innerHTML = `<div class="empty">${L('App not found', 'অ্যাপ পাওয়া যায়নি')}</div>`; return; }
     return loadModule(a.module, v, { app: a, params: parts.slice(2), key: a.key });
   }
   home();

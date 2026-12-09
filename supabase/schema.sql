@@ -31,6 +31,9 @@ create table if not exists public.mw_profiles (
   updated_at    timestamptz not null default now()
 );
 
+-- কোন ইউজার কোন অ্যাপ দেখবে (সুপার অ্যাডমিন সব দেখে; সাধারণ ইউজার শুধু এখানে দেওয়াগুলো)
+alter table public.mw_profiles add column if not exists apps text[] not null default '{}';
+
 create table if not exists public.mw_config (
   key   text primary key,
   value jsonb
@@ -93,6 +96,14 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.mw_profiles where id = auth.uid() and status = 'active' and role = 'admin');
 $$;
 
+-- এই অ্যাপ খোলার অনুমতি আছে কি? (সুপার অ্যাডমিন = সব; ইউজার = mw_profiles.apps এ থাকলে)
+-- My Doc এর ডাটা app_key 'documents' নামে থাকে, অনুমতির নাম 'mydoc'
+create or replace function public.mw_can_app(k text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.mw_profiles where id = auth.uid() and status = 'active'
+    and (role = 'admin' or (case when k = 'documents' then 'mydoc' else k end) = any (apps)));
+$$;
+
 -- নতুন অ্যাকাউন্ট → প্রোফাইল (প্রথমজন Admin)
 create or replace function public.mw_handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -135,6 +146,7 @@ begin
   if not public.mw_is_admin() then
     new.role := old.role;
     new.status := old.status;
+    new.apps := old.apps;
   end if;
   -- শেষ সুপার অ্যাডমিনকে সরানো/বন্ধ করা যাবে না (অন্তত একজন থাকতেই হবে)
   if old.role = 'admin' and old.status = 'active' and (new.role <> 'admin' or new.status <> 'active')
@@ -241,6 +253,7 @@ grant select, delete on public.mw_activity to authenticated;
 grant select on public.mw_config to authenticated;
 revoke all on public.mw_records, public.mw_settings, public.mw_profiles, public.mw_activity, public.mw_config from anon;
 grant execute on function public.mw_is_active(), public.mw_is_admin(), public.mw_set_require_approval(boolean) to authenticated;
+grant execute on function public.mw_can_app(text) to authenticated;
 
 -- ---------------------------------------------------------------- storage (ছবি)
 insert into storage.buckets (id, name, public) values ('mw-media', 'mw-media', true)
@@ -306,17 +319,17 @@ drop policy if exists mw_gf_all  on public.gas_files;
 drop policy if exists mw_gv_read on public.gas_versions;
 drop policy if exists mw_ga_read on public.gas_aliases;
 drop policy if exists mw_gc_read on public.gas_chunks;
-create policy mw_gs_read on public.gas_sheets   for select to authenticated using (public.mw_is_active());
-create policy mw_gp_read on public.gas_props    for select to authenticated using (public.mw_is_active() and (scope = 'script' or scope = 'user:' || auth.uid()::text));
-create policy mw_gf_all  on public.gas_files    for all    to authenticated using (public.mw_is_active()) with check (public.mw_is_active());
-create policy mw_gv_read on public.gas_versions for select to authenticated using (public.mw_is_active());
+create policy mw_gs_read on public.gas_sheets   for select to authenticated using (public.mw_can_app(app_key));
+create policy mw_gp_read on public.gas_props    for select to authenticated using (public.mw_can_app(app_key) and (scope = 'script' or scope = 'user:' || auth.uid()::text));
+create policy mw_gf_all  on public.gas_files    for all    to authenticated using (public.mw_can_app(app_key)) with check (public.mw_can_app(app_key));
+create policy mw_gv_read on public.gas_versions for select to authenticated using (public.mw_can_app(app_key));
 create policy mw_ga_read on public.gas_aliases  for select to authenticated using (public.mw_is_active());
-create policy mw_gc_read on public.gas_chunks   for select to authenticated using (public.mw_is_active());
+create policy mw_gc_read on public.gas_chunks   for select to authenticated using (public.mw_can_app(app_key));
 
 create or replace function public.gas_put_chunk(p_app text, p_name text, p_h text, p_data jsonb, p_via text default null)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not public.mw_is_active() then raise exception 'No access'; end if;
+  if not public.mw_can_app(p_app) then raise exception 'No access'; end if;
   if jsonb_typeof(p_data) is distinct from 'array' then raise exception 'Bad sheet part'; end if;
   insert into public.gas_chunks (app_key, name, h, data) values (p_app, p_name, p_h, p_data)
   on conflict (app_key, name, h) do update set created_at = now();
@@ -333,7 +346,7 @@ create or replace function public.gas_commit(p_app text, p_sheets jsonb, p_props
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare s jsonb; p jsonb; cur bigint; out jsonb := '{}'::jsonb; v bigint; ch text[]; v_uid uuid := auth.uid();
 begin
-  if not public.mw_is_active() then raise exception 'No access'; end if;
+  if not public.mw_can_app(p_app) then raise exception 'No access'; end if;
   for s in select * from jsonb_array_elements(coalesce(p_sheets, '[]'::jsonb)) loop
     select version into cur from public.gas_sheets where app_key = p_app and name = s ->> 'name' for update;
     if coalesce(cur, 0) <> coalesce((s ->> 'base')::bigint, 0) then raise exception 'SCS_CONFLICT %', s ->> 'name'; end if;
@@ -386,7 +399,7 @@ create or replace function public.gas_lock(p_app text, p_holder text, p_wait_ms 
 returns boolean language plpgsql security definer set search_path = public as $$
 declare t0 timestamptz := clock_timestamp(); ok boolean;
 begin
-  if not public.mw_is_active() then raise exception 'No access'; end if;
+  if not public.mw_can_app(p_app) then raise exception 'No access'; end if;
   insert into public.gas_locks (app_key, holder, until_at) values (p_app, null, now() - interval '1 second') on conflict (app_key) do nothing;
   loop
     update public.gas_locks set holder = p_holder, until_at = clock_timestamp() + make_interval(secs => least(p_ttl_ms, 120000) / 1000.0)

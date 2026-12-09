@@ -13,13 +13,13 @@ const SECTIONS = [
   ['formats', 'cash', 'Numbers & dates', 'সংখ্যা ও তারিখ', true],
   ['users', 'users', 'Users', 'ইউজার', true],
   ['data', 'db', 'Backup & activity', 'ব্যাকআপ ও অ্যাক্টিভিটি', true],
-  ['connection', 'cloud', 'Connection (Supabase)', 'সংযোগ (Supabase)', false],
-  ['about', 'info', 'About & help', 'সম্পর্কে ও সাহায্য', false]
+  ['connection', 'cloud', 'Connection (Supabase)', 'সংযোগ (Supabase)', true],
+  ['about', 'info', 'About & help', 'সম্পর্কে ও সাহায্য', true]
 ];
 
 export async function mount(el, ctx) {
   const sec = ctx.params[0] || (matchMedia('(min-width: 900px)').matches ? 'profile' : '');
-  ctx.setTop({ title: L('System Settings', 'সিস্টেম সেটিংস'), sub: sec ? L(...SECTIONS.find(s => s[0] === sec).slice(2, 4)) : '', back: sec && !matchMedia('(min-width: 900px)').matches ? '#/settings' : '#/' });
+  ctx.setTop({ title: isAdmin() ? L('System Settings', 'সিস্টেম সেটিংস') : L('My account', 'আমার অ্যাকাউন্ট'), sub: sec ? L(...SECTIONS.find(s => s[0] === sec).slice(2, 4)) : '', back: sec && !matchMedia('(min-width: 900px)').matches ? '#/settings' : '#/' });
   const nav = SECTIONS.filter(s => !s[4] || isAdmin()).map(s => `<a href="#/settings/${s[0]}" class="${s[0] === sec ? 'on' : ''}">${ic(s[1])}<span>${L(s[2], s[3])}</span>${ic('next', 'chev')}</a>`).join('');
   el.innerHTML = `<div class="set-wrap ${sec ? 'has-sec' : ''}"><nav class="set-nav">${!sec ? `<div class="set-me">${avatar(MW.profile, 56)}<div><b>${esc(MW.profile.full_name || L('My profile', 'আমার প্রোফাইল'))}</b><small>${esc(MW.profile.email || (MW.mode === 'local' ? L('Local mode', 'লোকাল মোড') : ''))} · ${MW.profile.role === 'admin' ? L('Admin', 'অ্যাডমিন') : L('Member', 'সদস্য')}</small></div></div>` : ''}${nav}
     ${MW.mode === 'cloud' ? `<a href="#" id="sOut" class="danger">${ic('logout')}<span>${L('Sign out', 'লগআউট')}</span></a>` : ''}</nav><div class="set-body" id="setBody"></div></div>`;
@@ -186,15 +186,22 @@ async function users(body) {
   if (!body._live) body._live = onData((ev) => { if (ev.type === 'profiles' && body.isConnected && body.querySelector('.ulist')) users(body); });
   const { data, error } = await MW.sb.from('mw_profiles').select('*').order('created_at');
   if (error) { body.innerHTML = `<div class="empty">${esc(errMsg(error))}</div>`; return; }
-  const sys = MW.sys;
-  body.innerHTML = `<div class="settings-form"><section class="card"><h3>${ic('users')} ${L('Users', 'ইউজার')} (${data.length})</h3>
+  const sys = MW.sys, allApps = MW.appList({ all: true });
+  body.innerHTML = `<style>.urow{flex-wrap:wrap}.uapps{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 0 2px 52px}.uap{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.uap input{width:17px;height:17px;accent-color:var(--acc,#e5007d)}@media(max-width:600px){.uapps{padding-left:0}}</style><div class="settings-form"><section class="card"><h3>${ic('users')} ${L('Users', 'ইউজার')} (${data.length})</h3>
     <label class="tog"><input type="checkbox" id="reqAp" ${sys.requireApproval !== false ? 'checked' : ''}><span></span>${L('New accounts need admin approval', 'নতুন অ্যাকাউন্টে অ্যাডমিনের অনুমোদন লাগবে')}</label>
     <div class="ulist">${data.map(u => `<div class="urow" data-id="${u.id}">${avatar(u, 42)}<div class="ur-t"><b>${esc(u.full_name || '—')}</b><small>${esc([u.email, u.phone, u.designation].filter(Boolean).join(' · '))}</small></div>
       <span class="chip sm ${u.status === 'active' ? 'ok' : u.status === 'pending' ? 'warn' : ''}">${u.status === 'active' ? L('Active', 'সক্রিয়') : u.status === 'pending' ? L('Pending', 'অপেক্ষমাণ') : L('Disabled', 'বন্ধ')}</span>
       <span class="chip sm ${u.role === 'admin' ? 'info' : ''}">${u.role === 'admin' ? L('Super admin', 'সুপার অ্যাডমিন') : L('User', 'ইউজার')}</span>
-      ${u.id !== MW.user.id ? `<button class="ibtn sm" data-um>${ic('more')}</button>` : `<small class="muted">${L('You', 'আপনি')}</small>`}</div>`).join('')}</div></section>
+      ${u.id !== MW.user.id ? `<button class="ibtn sm" data-um>${ic('more')}</button>` : `<small class="muted">${L('You', 'আপনি')}</small>`}
+      <div class="uapps">${u.role === 'admin' ? `<small class="muted">${L('Super admin sees all apps and settings.', 'সুপার অ্যাডমিন সব অ্যাপ ও সেটিংস দেখে।')}</small>` :
+        `<small class="muted">${L('Apps this user can open:', 'এই ইউজার যে অ্যাপ খুলতে পারবে:')}</small>${allApps.map(a => `<label class="uap"><input type="checkbox" data-uapp="${esc(a.key)}" ${(u.apps || []).includes(a.key) ? 'checked' : ''}><span>${esc(a.name)}</span></label>`).join('') || '—'}`}</div></div>`).join('')}</div></section>
     <p class="muted small">${L('New people sign up from the login page with “Create account”. Approve them here.', 'নতুনরা লগইন পেজের “নতুন অ্যাকাউন্ট” থেকে খুলবেন, এখান থেকে অনুমোদন দিন।')}</p></div>`;
   $('#reqAp', body).onchange = async (e) => { await withLoad(async () => { await saveSys({ requireApproval: e.target.checked }); const { error: er } = await MW.sb.rpc('mw_set_require_approval', { v: e.target.checked }); if (er) console.warn(er); }); };
+  $$('[data-uapp]', body).forEach(c => c.onchange = async () => {
+    const r = c.closest('.urow'), id = r.dataset.id;
+    const apps = $$('[data-uapp]', r).filter(x => x.checked).map(x => x.dataset.uapp);
+    await withLoad(async () => { const { error: er } = await MW.sb.from('mw_profiles').update({ apps }).eq('id', id); if (er) throw er; toast(L('Permission saved', 'অনুমতি সেভ হয়েছে'), 'ok'); });
+  });
   $$('[data-um]', body).forEach(b => b.onclick = async () => {
     const u = data.find(x => x.id === b.closest('.urow').dataset.id);
     const v = await menu([

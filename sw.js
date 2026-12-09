@@ -1,7 +1,7 @@
 /* My Workspace service worker — অফলাইনে অ্যাপ খোলা ও দ্রুত লোড
  * নতুন ভার্সন আপলোড করলে নিচের VERSION বদলান (index.html এর ?v= এর সাথে মিলিয়ে)। */
-const VERSION = 'mw-1.3.0';
-const CORE = ['./', './index.html', './app.html', './manifest.webmanifest', './assets/css/portal.css?v=1.3.0', './assets/js/portal.js?v=1.3.0', './assets/apps.js?v=1.3.0', './assets/css/app.css?v=1.3.0', './assets/config.js?v=1.3.0', './assets/js/main.js?v=1.3.0', './assets/img/icon-192.png', './documents/'];
+const VERSION = 'mw-1.3.1';
+const CORE = ['./', './index.html', './app.html', './manifest.webmanifest', './assets/css/portal.css?v=1.3.1', './assets/js/portal.js?v=1.3.1', './assets/apps.js?v=1.3.1', './assets/css/app.css?v=1.3.1', './assets/config.js?v=1.3.1', './assets/js/main.js?v=1.3.1', './assets/img/icon-192.png', './documents/'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

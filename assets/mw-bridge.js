@@ -46,7 +46,29 @@
     return SCS.sb.auth.getSession().then(function (r) { return (r && r.data && r.data.session && r.data.session.access_token) || ''; });
   };
   SCS.superDirect = function () { return SCS.role === 'admin' && !!SCS.adminPin; };
-  SCS.startError = function () {};
+  /* খোলার সময়: ঘুরন্ত চাকা; কোনো ভুল হলে পরিষ্কার বার্তা (আগে পাতা খালি থাকত) */
+  function startBox(html) {
+    var put = function () { var el = document.querySelector('#login [data-scs-start]'); if (el) { css(); el.innerHTML = '<div class="mwb-s">' + html + '</div>'; } };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
+  }
+  SCS.startError = function (msg) {
+    msg = String(msg || ''); var h;
+    if (/schema cache|gas_|does not exist|PGRST20|relation/i.test(msg)) {
+      h = '<h3>' + SCS.t('Database setup is not finished', 'ডাটাবেস সেটআপ বাকি আছে') + '</h3><p>' +
+        SCS.t('My Doc needs its tables in Supabase. Open Supabase → SQL Editor, paste the whole file <b>supabase/schema.sql</b>, press Run, then reload this page.',
+          'My Doc এর টেবিল Supabase এ এখনো তৈরি হয়নি। Supabase → <b>SQL Editor</b> খুলে <b>supabase/schema.sql</b> ফাইলের পুরো লেখা পেস্ট করে <b>Run</b> চাপুন, তারপর এই পাতা Reload করুন।') + '</p>';
+    } else if (/No access|permission denied|JWT|401|403/i.test(msg)) {
+      h = '<h3>' + SCS.t('No access', 'অনুমতি নেই') + '</h3><p>' + SCS.t('Sign in again from the home page.', 'হোম পেজ থেকে আবার লগইন করুন।') + '</p>';
+    } else {
+      h = '<h3>' + SCS.t('My Doc could not open', 'My Doc খোলা যায়নি') + '</h3><p>' + SCS.esc(msg) + '</p>';
+    }
+    startBox('<div class="mwb-e">⚠️</div>' + h + '<button onclick="location.reload()">' + SCS.t('Try again', 'আবার চেষ্টা করুন') + '</button> <a href="' + ROOT + '">🏠 ' + SCS.t('Home', 'হোম') + '</a>');
+  };
+  startBox('<div class="mwb-sp"></div><p>' + SCS.t('Opening My Doc…', 'My Doc খুলছে…') + '</p>');
+  setTimeout(function () {
+    var a = document.getElementById('app'), sp = document.querySelector('#login [data-scs-start] .mwb-sp');
+    if (a && a.classList.contains('hide') && sp) SCS.startError(SCS.t('The server did not answer. Check the internet and try again.', 'সার্ভার থেকে উত্তর আসেনি। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
+  }, 40000);
   SCS._navWatch = function () {};
   SCS.signOut = function () {
     var go = function () { location.href = ROOT; };
@@ -73,6 +95,9 @@
       '.mwb-n .bx{max-width:440px;background:#fff;border-radius:20px;padding:26px;text-align:center;box-shadow:0 20px 50px rgba(15,23,42,.12)}.mwb-n h2{margin:0 0 8px;font-size:20px}.mwb-n a{display:inline-block;margin-top:14px;background:#e5007d;color:#fff;padding:10px 18px;border-radius:12px;text-decoration:none;font-weight:700}' +
       '@media (max-width:640px){#onlineBadge{display:none!important}#btnSync>span,#btnLang>span{display:none}header.top .brand b{font-size:14px}header.top{gap:4px}.mwb-home{width:30px!important;height:30px!important}}' +
       (SCS.local ? '#onlineBadge,#btnOut{display:none!important}' : '') +
+      '.mwb-s{max-width:460px;margin:0 auto;text-align:center;background:#fff;color:#0f172a;border-radius:18px;padding:24px;box-shadow:0 12px 34px rgba(15,23,42,.10);font:15px/1.6 "Hind Siliguri",Inter,sans-serif}.mwb-s h3{margin:6px 0;font-size:18px}.mwb-s p{margin:6px 0 14px;color:#475569}.mwb-s button,.mwb-s a{display:inline-block;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:#e5007d;color:#fff;text-decoration:none;margin:2px}.mwb-s a{background:#f1f5f9;color:#0f172a}.mwb-e{font-size:34px}' +
+      '.mwb-sp{width:38px;height:38px;margin:0 auto 8px;border:4px solid #fbcfe8;border-top-color:#e5007d;border-radius:50%;animation:mwbspin .8s linear infinite}@keyframes mwbspin{to{transform:rotate(360deg)}}' +
+      'body.dark .mwb-s{background:#1e293b;color:#e2e8f0}body.dark .mwb-s p{color:#94a3b8}' +
       '.mwb-home{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:18px;margin-right:6px;flex:0 0 auto}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -137,6 +162,10 @@
           SCS.notice(SCS.t('Waiting for approval', 'অনুমোদনের অপেক্ষায়'), SCS.esc(SCS.t('A super admin has to approve your account first.', 'আপনার অ্যাকাউন্ট আগে একজন সুপার অ্যাডমিনকে অনুমোদন দিতে হবে।')));
           readyReject(new Error('pending')); return;
         }
+        if (p.role !== 'admin' && (p.apps || []).indexOf('mydoc') < 0) {
+          SCS.notice(SCS.t('No permission', 'অনুমতি নেই'), SCS.esc(SCS.t('You have not been given access to this app. Ask the super admin.', 'এই অ্যাপের অনুমতি আপনাকে দেওয়া হয়নি। সুপার অ্যাডমিনকে বলুন।')));
+          readyReject(new Error('no-app')); return;
+        }
         SCS.role = p.role === 'admin' ? 'admin' : 'user';
         SCS.adminPin = SCS.role === 'admin' ? adminToken() : null;
         SCS.me = { id: u.id, email: u.email, name: p.full_name || u.email, photo: p.avatar_url || '', isSuper: SCS.role === 'admin', profile: { employee_id: '' }, apps: [{ key: appKey, name: 'My Doc' }] };
@@ -144,7 +173,7 @@
         // রোল বা স্ট্যাটাস বদলালে (অন্য ডিভাইস থেকে) সাথে সাথে নতুন করে খোলা
         try {
           SCS.sb.channel('mwdoc-me-' + SCS.shortId()).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mw_profiles', filter: 'id=eq.' + u.id }, function (x) {
-            var n = x && x.new; if (n && (n.role !== p.role || n.status !== p.status)) location.reload();
+            var n = x && x.new; if (n && (n.role !== p.role || n.status !== p.status || String(n.apps || '') !== String(p.apps || ''))) location.reload();
           }).subscribe();
         } catch (e) {}
         readyResolve(SCS.me);
