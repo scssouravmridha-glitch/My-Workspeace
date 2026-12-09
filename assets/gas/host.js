@@ -300,7 +300,7 @@
       return lget().then(function (seed) {
         var _onMsg = onMsg;
         onMsg = function (ev) { _onMsg(ev); var m = ev.data || {}; if (m.type === 'result' && m.ok) localSave(); };
-        start({ cfg: { app: APP, appName: 'Documents', store: 'memory', role: SCS.role, adminPin: SCS.adminPin, tz: (SCS.config.TIMEZONE || 'Asia/Dhaka'), lang: SCS.lang,
+        start({ cfg: { app: APP, appName: 'My Doc', store: 'memory', role: SCS.role, adminPin: SCS.adminPin, tz: (SCS.config.TIMEZONE || 'Asia/Dhaka'), lang: SCS.lang,
           site: SCS.siteUrl(), user: { id: meInfo.id, email: meInfo.email, name: meInfo.name, photo: '', employeeId: '' }, employees: [], empRekeys: [] },
           serverAdapter: H.serverAdapterUrl || SERVER_ADAPTER, seed: seed || { sheets: [], props: [] } });
       });

@@ -389,7 +389,7 @@ export const Auth = {
   async resendSignup(email) { const { error } = await MW.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; },
   async reset(email) { const { error } = await MW.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#/reset' }); if (error) throw error; },
   async setPassword(pw) { const { error } = await MW.sb.auth.updateUser({ password: pw }); if (error) throw error; },
-  async signOut() { if (MW.sb) await MW.sb.auth.signOut(); MW.user = null; MW.profile = null; DB.clearCache(); location.hash = '#/'; location.reload(); }
+  async signOut() { if (MW.sb) await MW.sb.auth.signOut(); MW.user = null; MW.profile = null; DB.clearCache(); location.replace('./'); }
 };
 export async function loadProfile() {
   if (MW.mode === 'local') { MW.profile = Object.assign({ id: 'local', full_name: '', role: 'admin', status: 'active', avatar_url: '', email: '' }, LS.get('local_profile', {})); MW.user = { id: 'local', email: MW.profile.email }; return MW.profile; }

@@ -1,8 +1,7 @@
 /* =====================================================================
- *  My Workspace — Documents: সব ধরনের ডকুমেন্টের টেমপ্লেট
- *  "নতুন ডকুমেন্ট" চাপলে ধরন বাছাই: Blank · Standard · Quotation · Work Order ·
- *  Bill · Measurement (ফুট-ইঞ্চি) · Letter · CV / Resume — তারপর ফোল্ডার ছাড়া বা ফোল্ডারের ভেতরে।
- *  সব টেমপ্লেটে একই এডিটর আর একই সব টুল।
+ *  My Workspace — My Doc: ব্যক্তিগত লেখার টেমপ্লেট
+ *  "নতুন ডকুমেন্ট" চাপলে বাছাই: ফাঁকা পেজ · দরখাস্ত · Application · চিঠি · CV
+ *  সব টেমপ্লেটে একই এডিটর আর একই সব টুল (টেবিল, ফর্মুলা, হেডার, সই, সিল, PDF/Word …)।
  * ===================================================================== */
 (function () {
   'use strict';
@@ -86,24 +85,43 @@
     S.tidy = true;
   }
 
+
+  /* ---------- দরখাস্ত (বাংলা) ---------- */
+  function buildDarkhast(doc) {
+    var w = W(doc);
+    var date = mkTextEl(doc, w, 'তারিখ: ' + fmtDate(doc.dateISO), 13, 'l');
+    var to = mkTextEl(doc, w, 'বরাবর,<br>প্রধান শিক্ষক / ব্যবস্থাপক<br>প্রতিষ্ঠানের নাম<br>ঠিকানা', 14, 'l');
+    var subj = Object.assign(mkTextEl(doc, w, '<b>বিষয়: ……………………… এর জন্য আবেদন।</b>', 14, 'l'), { subj: 1 });
+    var body = mkTextEl(doc, w, 'জনাব,<br>বিনীত নিবেদন এই যে, আমি ……………………………………………………………………………<br><br>অতএব, মহোদয়ের নিকট আকুল আবেদন, ……………………………………………… দিয়ে বাধিত করবেন।', 14, 'l');
+    var end = mkTextEl(doc, w, 'নিবেদক,<br><br><br>নাম: ………………<br>ঠিকানা: ………………<br>মোবাইল: ………………', 14, 'l');
+    doc.kind = 'darkhast'; doc.els = [date, to, subj, body, end]; S.tidy = true;
+  }
+  /* ---------- Application (English) ---------- */
+  function buildApplication(doc) {
+    var w = W(doc);
+    var date = mkTextEl(doc, w, 'Date: ' + fmtDate(doc.dateISO), 13, 'l');
+    var to = mkTextEl(doc, w, 'To<br>The Manager / Principal<br>Organization Name<br>Address', 13, 'l');
+    var subj = Object.assign(mkTextEl(doc, w, '<b>Subject: Application for ……………………</b>', 13, 'l'), { subj: 1 });
+    var body = mkTextEl(doc, w, 'Dear Sir / Madam,<br><br>With due respect, I would like to state that ……………………………………………………………<br><br>I therefore request you to kindly ……………………………………… and oblige thereby.', 13, 'l');
+    var end = mkTextEl(doc, w, 'Yours faithfully,<br><br><br>Name: ………………<br>Address: ………………<br>Mobile: ………………', 13, 'l');
+    doc.kind = 'application'; doc.els = [date, to, subj, body, end]; S.tidy = true;
+  }
+
   var TPL = {
-    blank:     { ic: '📄', en: 'Blank page', bn: 'ফাঁকা পেজ', den: 'Start from an empty page', dbn: 'খালি পেজ থেকে শুরু' },
-    std:       { ic: '🧾', en: 'Standard document', bn: 'স্ট্যান্ডার্ড ডকুমেন্ট', den: 'Header, table with VAT, in-words, terms, signatures', dbn: 'হেডার, VAT সহ টেবিল, কথায়, শর্তাবলী, স্বাক্ষর' },
-    quotation: { ic: '💼', en: 'Quotation', bn: 'কোটেশন', den: 'Price offer with VAT, in-words, terms', dbn: 'মূল্য প্রস্তাব — VAT, কথায়, শর্তাবলী' },
-    workorder: { ic: '📋', en: 'Work Order', bn: 'ওয়ার্ক অর্ডার', den: 'Order for work with items, terms, signatures', dbn: 'কাজের অর্ডার — আইটেম, শর্ত, স্বাক্ষর' },
-    bill:      { ic: '🧮', en: 'Bill', bn: 'বিল', den: 'Sl / Description / Unit / Qty / Rate / Amount, in-words', dbn: 'ক্র. / বিবরণ / একক / পরিমাণ / দর / টাকা, কথায়' },
-    meas:      { ic: '📐', en: 'Measurement', bn: 'মেজারমেন্ট', den: "Length × Width × Nos × Qty in feet-inch (20'-6\")", dbn: 'দৈর্ঘ্য × প্রস্থ × সংখ্যা × পরিমাণ, ফুট-ইঞ্চিতে' },
-    letter:    { ic: '✉️', en: 'Letter / Application', bn: 'চিঠি / আবেদন', den: 'To, subject, body, signature', dbn: 'প্রাপক, বিষয়, মূল লেখা, স্বাক্ষর' },
-    cv:        { ic: '👤', en: 'CV / Resume', bn: 'সিভি / রেজিউমি', den: 'Objective, education, experience, skills, personal info', dbn: 'উদ্দেশ্য, শিক্ষা, অভিজ্ঞতা, দক্ষতা, ব্যক্তিগত তথ্য' }
+    blank:       { ic: '📄', en: 'Blank page', bn: 'ফাঁকা পেজ', den: 'Start from an empty page and add anything', dbn: 'খালি পেজে নিজের মতো লিখুন' },
+    darkhast:    { ic: '📝', en: 'Darkhast (Bangla application)', bn: 'দরখাস্ত (বাংলা)', den: 'To, subject, body, applicant — in Bangla', dbn: 'বরাবর, বিষয়, মূল লেখা, নিবেদক' },
+    application: { ic: '🗂️', en: 'Application (English)', bn: 'Application (ইংরেজি)', den: 'Job / leave / any application in English', dbn: 'চাকরি, ছুটি বা যেকোনো আবেদন — ইংরেজিতে' },
+    letter:      { ic: '✉️', en: 'Letter', bn: 'চিঠি', den: 'Header, to, subject, body, signature', dbn: 'হেডার, প্রাপক, বিষয়, মূল লেখা, স্বাক্ষর' },
+    cv:          { ic: '👤', en: 'CV / Resume', bn: 'সিভি / রেজিউমি', den: 'Objective, education, experience, skills, personal info', dbn: 'উদ্দেশ্য, শিক্ষা, অভিজ্ঞতা, দক্ষতা, ব্যক্তিগত তথ্য' }
   };
   window.MW_TPL_NEXT = null;
   var _newDoc = newDocument;
   newDocument = function (tpl, name, proj) {
     var want = tpl;
     if (tpl === 'std' && window.MW_TPL_NEXT) { want = window.MW_TPL_NEXT; window.MW_TPL_NEXT = null; }
-    if (want === 'bill' || want === 'meas' || want === 'letter' || want === 'cv') {
+    if (want === 'bill' || want === 'meas' || want === 'letter' || want === 'cv' || want === 'darkhast' || want === 'application') {
       var d = _newDoc('blank');
-      ({ bill: buildBill, meas: buildMeas, letter: buildLetter, cv: buildCV })[want](d, name, proj);
+      ({ bill: buildBill, meas: buildMeas, letter: buildLetter, cv: buildCV, darkhast: buildDarkhast, application: buildApplication })[want](d, name, proj);
       return d;
     }
     if (want === 'quotation' || want === 'workorder') {
@@ -131,7 +149,7 @@
   }
   startNew = function () {
     var go = function () {
-      var h = '<h3>' + esc(LL('New document', 'নতুন ডকুমেন্ট')) + '</h3><div class="muted">' + esc(LL('Choose what to make — every type has the same full set of tools.', 'কী বানাবেন বাছুন — সব ধরনে একই সব টুল থাকে।')) + '</div><div class="mwtpl">' +
+      var h = '<h3>' + esc(LL('New document', 'নতুন ডকুমেন্ট')) + '</h3><div class="muted">' + esc(LL('Choose how to start — every one has the same full set of tools.', 'কীভাবে শুরু করবেন বাছুন — সবগুলোতে একই সব টুল থাকে।')) + '</div><div class="mwtpl">' +
         Object.keys(TPL).map(function (k) { var x = TPL[k]; return '<button data-mwt="' + k + '"><span class="e">' + x.ic + '</span><span><b>' + esc(LL(x.en, x.bn)) + '</b><small>' + esc(LL(x.den, x.dbn)) + '</small></span></button>'; }).join('') +
         '</div><div class="mwwhere"><label><input type="checkbox" id="mwInFolder"> ' + esc(LL('Put it inside a folder / sub-folder', 'ফোল্ডার / সাব-ফোল্ডারের ভেতরে রাখুন')) + '</label></div>' +
         '<div class="foot"><button class="btn" data-mwt="">' + esc(t('cancel')) + '</button></div>';

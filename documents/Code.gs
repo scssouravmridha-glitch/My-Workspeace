@@ -33,7 +33,7 @@
  * =====================================================================
  */
 
-var APP_NAME = 'Documents';   // <- default app name (Admin panel -> App name overrides it)
+var APP_NAME = 'My Doc';   // <- default app name (Admin panel -> App name overrides it)
 
 var Q = {
   SH_INDEX: 'Q_Index',
@@ -197,7 +197,7 @@ function defaultConfig_() {
     numbering: { prefix: 'DOC', pad: 2, useYear: true, startSeq: 1 },
     logo: '', sigGap: 36,
     margins: { top: 0.8, bottom: 0.8, side: 0.6 },
-    vatRate: 5,
+    vatRate: 0,
     numFmt: 'bd',
     dec: 2,
     currency: 'Taka',
@@ -211,13 +211,7 @@ function defaultConfig_() {
       ]
     },
     seals: [],
-    terms: [
-      'This document is valid for 15 (fifteen) days from the date of issue.',
-      'Payment terms: 50% advance with the work order, 40% against running bill, 10% after completion of work.',
-      'Rates are based on current market prices and may be revised if material costs change significantly.',
-      'Work will start within 7 (seven) days after receiving the work order and advance payment.',
-      'Any additional work not mentioned in this document will be charged separately.'
-    ],
+    terms: [],
     folders: { defaultId: '', favorites: [] },
     padFileId: '',
     pads: []

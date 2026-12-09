@@ -38,7 +38,7 @@ async function boot() {
     });
     const s = await Auth.session().catch(() => null);
     if (location.hash.startsWith('#/reset') && s) return showAuth('reset');
-    if (!s) return showAuth('login');
+    if (!s) { location.replace('./'); return; }   // লগইন হয় হোম পেজে
     MW.user = s.user;
   }
   await afterLogin();
@@ -178,11 +178,10 @@ function renderShell() {
   <div id="mainCol">
     <header id="top"><div class="tin">
       <button class="ibtn" id="tBack" hidden aria-label="Back">${ic('back')}</button>
-      <a class="tbrand" href="#/" id="tBrand">${brandMark(34)}</a>
+      <a class="tbrand" href="./" id="tBrand">${brandMark(34)}</a>
       <div class="ttl"><b id="tTitle"></b><small id="tSub"></small></div>
       <div class="tacts" id="tActs"></div>
       <span id="netBadge" class="net on"></span>
-      <button class="ibtn hide-sm" id="tSearch" aria-label="Search" title="${L('Search', 'খুঁজুন')}">${ic('search')}</button>
       <button class="ibtn" id="tGear" aria-label="Settings" title="${L('Settings', 'সেটিংস')}">${ic('gear')}</button>
       <button class="ibtn" id="tMore" aria-label="Menu" title="${L('Menu', 'মেনু')}">${ic('more')}</button>
     </div></header>
@@ -191,7 +190,6 @@ function renderShell() {
   </div>
   <nav id="bnav"></nav>`;
   renderSide(); renderBnav(); updateNetBadge();
-  $('#tSearch').onclick = globalSearch;
   const hb = $('#hideLB'); if (hb) hb.onclick = () => { LS.set('hideLocalBanner', true); $('.localbar').remove(); };
   onData((ev) => {
     if (ev.type === 'settings' && ev.key === 'system') { applyTheme(); renderSide(); if (!current) route(); }
@@ -205,9 +203,9 @@ MW.renderShell = () => { renderSide(); renderBnav(); };
 function renderSide() {
   const el = $('#side'); if (!el) return;
   const sys = MW.sys, h = location.hash || '#/';
-  el.innerHTML = `<a class="sbrand" href="#/">${brandMark(40)}<div><b>${esc(sys.appName || 'My Workspace')}</b><small>${esc(sys.company.name || '')}</small></div></a>
+  el.innerHTML = `<a class="sbrand" href="./">${brandMark(40)}<div><b>${esc(sys.appName || 'My Workspace')}</b><small>${esc(sys.company.name || '')}</small></div></a>
   <nav class="snav">
-    <a href="#/" class="${h === '#/' || h === '#' ? 'on' : ''}">${ic('home')}<span>${L('Home', 'হোম')}</span></a>
+    <a href="./">${ic('home')}<span>${L('Home', 'হোম')}</span></a>
     <div class="slabel">${L('Apps', 'অ্যাপ')}</div>
     ${appList().map(a => `<a href="${esc(appHref(a))}" ${a.link ? 'target="_blank" rel="noopener"' : ''} class="${a.module && h.startsWith('#/app/' + a.key) ? 'on' : ''}">${appIcon(a, 26)}<span>${esc(a.name)}</span></a>`).join('')}
     <div class="slabel">${L('Settings', 'সেটিংস')}</div>
@@ -223,12 +221,9 @@ function toggleTheme() { LS.set('theme', document.documentElement.dataset.theme 
 function renderBnav() {
   const el = $('#bnav'); if (!el) return; const h = location.hash || '#/';
   const it = (href, icon, label, on) => `<a href="${href}" class="${on ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
-  el.innerHTML = it('#/', 'home', L('Home', 'হোম'), h === '#/' || h === '#') +
-    it('./documents/', 'file', L('Documents', 'ডকুমেন্ট'), false) +
-    `<button class="bplus" id="bNew" aria-label="New">${ic('plus')}</button>` +
-    it('#/app/projects', 'briefcase', L('Projects', 'প্রজেক্ট'), h.startsWith('#/app/projects')) +
-    `<a href="#" id="bSearch">${ic('search')}<span>${L('Search', 'খুঁজুন')}</span></a>`;
-  $('#bNew').onclick = quickNew; $('#bSearch').onclick = (e) => { e.preventDefault(); globalSearch(); };
+  el.innerHTML = it('./', 'home', L('Home', 'হোম'), false) +
+    it('./documents/', 'file', 'My Doc', false) +
+    it('#/settings', 'gear', L('Settings', 'সেটিংস'), h.startsWith('#/settings'));
 }
 
 function profileMenu() {
@@ -282,8 +277,8 @@ function quickSettings() {
 /* ⋮ — বাড়তি অপশন */
 function mainMenu() {
   menu([
-    { icon: 'search', label: L('Search everything', 'সব জায়গায় খুঁজুন'), run: globalSearch },
-    { icon: 'plus', label: L('Create new…', 'নতুন তৈরি…'), run: quickNew },
+    { icon: 'home', label: L('Home', 'হোম'), run: () => { location.href = './'; } },
+    { icon: 'file', label: 'My Doc', run: () => { location.href = './documents/'; } },
     '-',
     { icon: 'user', label: L('My profile', 'আমার প্রোফাইল'), run: () => MW.nav('#/settings/profile') },
     { icon: 'users', label: L('Users & approval', 'ইউজার ও অনুমোদন'), run: () => MW.nav('#/settings/users') },
@@ -322,7 +317,7 @@ async function route() {
   if (current && current.unmount) { try { current.unmount(); } catch (e) { } }
   current = null;
   const v = view(); v.className = ''; v.scrollTop = 0; window.scrollTo(0, 0);
-  if (!parts.length) return home();
+  if (!parts.length) { location.replace('./'); return; }   // হোম = index.html (পোর্টাল)
   if (parts[0] === 'apps') return appsPage();
   if (parts[0] === 'settings') return loadModule('settings', v, { params: parts.slice(1), key: 'settings' });
   if (parts[0] === 'app') {

@@ -5,8 +5,7 @@
  *  ডাটাবেসে নতুন টেবিল লাগে না — সব অ্যাপ mw_records টেবিল ব্যবহার করে (app = key)।
  * ===================================================================== */
 export const APPS = [
-  // href = আলাদা পেজ (নিজের এডিটর), module = এই অ্যাপের ভেতরের অংশ
-  { key: 'documents', href: './documents/', icon: 'file', color: '#e5007d', en: 'Documents', bn: 'ডকুমেন্ট', den: 'Quotation, work order, bill, measurement, letter, CV — every tool in one editor', dbn: 'কোটেশন, ওয়ার্ক অর্ডার, বিল, মেজারমেন্ট, চিঠি, সিভি — সব টুল এক এডিটরে' },
-  { key: 'projects', module: 'projects', icon: 'briefcase', color: '#059669', en: 'Projects & Accounts', bn: 'প্রজেক্ট ও হিসাব', den: 'Expenses, bills, collections, due & profit', dbn: 'খরচ, বিল, কালেকশন, বাকি ও লাভ' }
+  // হোম পেজের অ্যাপ (হোম পেজ নিজে পড়ে assets/apps.js থেকে; এখানে শুধু সেটিংস → অ্যাপ এর জন্য)
+  { key: 'mydoc', href: './documents/', icon: 'file', color: '#e91e63', en: 'My Doc', bn: 'My Doc', den: 'Applications, letters, CV and everyday documents', dbn: 'দরখাস্ত, অ্যাপ্লিকেশন, চিঠি, সিভি ও প্রতিদিনের ডকুমেন্ট' }
 ];
 export const appByKey = (k) => APPS.find(a => a.key === k);

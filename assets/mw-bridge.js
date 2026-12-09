@@ -124,12 +124,12 @@
     if (!configured) {
       // লোকাল মোড: এই ব্রাউজারের মালিকই Admin
       SCS.role = 'admin'; SCS.adminPin = adminToken();
-      SCS.me = { id: 'local-user', email: '', name: lsGet('mw_local_name', '') || SCS.t('Me', 'আমি'), photo: '', isSuper: true, profile: { employee_id: '' }, apps: [{ key: appKey, name: 'Documents' }] };
+      SCS.me = { id: 'local-user', email: '', name: lsGet('mw_local_name', '') || SCS.t('Me', 'আমি'), photo: '', isSuper: true, profile: { employee_id: '' }, apps: [{ key: appKey, name: 'My Doc' }] };
       readyResolve(SCS.me); return;
     }
     SCS.sb.auth.getSession().then(function (r) {
       var ses = r && r.data && r.data.session;
-      if (!ses) { location.replace(ROOT + '#/login'); return; }
+      if (!ses) { location.replace(ROOT); return; }
       var u = ses.user;
       return SCS.sb.from('mw_profiles').select('*').eq('id', u.id).maybeSingle().then(function (pr) {
         var p = (pr && pr.data) || {};
@@ -139,7 +139,7 @@
         }
         SCS.role = p.role === 'admin' ? 'admin' : 'user';
         SCS.adminPin = SCS.role === 'admin' ? adminToken() : null;
-        SCS.me = { id: u.id, email: u.email, name: p.full_name || u.email, photo: p.avatar_url || '', isSuper: SCS.role === 'admin', profile: { employee_id: '' }, apps: [{ key: appKey, name: 'Documents' }] };
+        SCS.me = { id: u.id, email: u.email, name: p.full_name || u.email, photo: p.avatar_url || '', isSuper: SCS.role === 'admin', profile: { employee_id: '' }, apps: [{ key: appKey, name: 'My Doc' }] };
         SCS.sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') location.href = ROOT; });
         // রোল বা স্ট্যাটাস বদলালে (অন্য ডিভাইস থেকে) সাথে সাথে নতুন করে খোলা
         try {
