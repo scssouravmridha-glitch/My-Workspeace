@@ -1,0 +1,206 @@
+/* SCS dates — loaded in every app (by scs-core.js, and by the bill editor frame)
+ *  1) every <input type="date">  becomes  [Day] [Month name] [Year]
+ *     every <input type="month"> becomes  [Month name] [Year]
+ *     the original input stays in the page (hidden) and keeps the ISO value, so existing code works unchanged
+ *  2) every date shown on screen is written as  7 December 2026  (day, full month name, year)
+ *     typed text, editable areas and the pages of a document are never touched; add data-nodate to skip a part
+ *  - window.scsDatePop(x, y, iso, cb): small floating picker used by the bill editor's signature date */
+(function () {
+  if (window.__scsDP) return; window.__scsDP = 1;
+  var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var pd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function p2(n) { return ('0' + n).slice(-2); }
+  function dim(y, m) { return new Date(y, m, 0).getDate(); }
+  function isoParts(v) { var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(v || ''); return m ? { y: +m[1], m: +m[2], d: m[3] ? +m[3] : 0 } : null; }
+  function todayParts() { var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+  function css() {
+    if (document.getElementById('scsdpCss')) return;
+    var s = document.createElement('style'); s.id = 'scsdpCss';
+    /* the three boxes share whatever room the form gives them; when it is too narrow they wrap, never spill out */
+    s.textContent = '.scsdp{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;vertical-align:middle;max-width:100%;min-width:0}.scsdp.full{display:flex;width:100%}' +
+      '.scsdp select{appearance:auto;box-sizing:border-box;max-width:100%;cursor:pointer;font:inherit;color:inherit;padding-left:6px!important;padding-right:2px!important;margin:0}' +
+      '.scsdp select option{color:#111;background:#fff}' +
+      '.scsdp.plain select{padding:3px 4px;border:1px solid #cbd5e1;border-radius:6px;background:transparent}' +
+      '.scsdp select.d{flex:1 1 3.5em;width:3.5em;min-width:3.5em}.scsdp select.m{flex:3 1 6.6em;width:6.6em;min-width:6.6em}.scsdp select.y{flex:1.4 1 4.6em;width:4.6em;min-width:4.6em}' +
+      '.scsdp:not(.full) select{flex-grow:0}' +
+      '#scsdpop{position:fixed;z-index:2147483000;background:#fff;color:#111;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.28);padding:10px;font:13px/1.3 system-ui,sans-serif}' +
+      '#scsdpop .r{display:flex;gap:4px;margin-bottom:8px}#scsdpop select{padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;background:#fff;color:#111}' +
+      '#scsdpop button{padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#111;font:inherit;cursor:pointer}#scsdpop button.pk{background:#0ea5e9;border-color:#0ea5e9;color:#fff}';
+    document.head.appendChild(s);
+  }
+  function opts(first, from, to, label) { var h = '<option value="">' + first + '</option>', i; for (i = from; i <= to; i++) h += '<option value="' + i + '">' + (label ? label(i) : i) + '</option>'; return h; }
+  function fill(dS, mS, yS, p) {
+    var t = todayParts(), y0 = Math.min(2010, p && p.y ? p.y : 2010), y1 = Math.max(t.y + 10, p && p.y ? p.y : 0);
+    if (dS) dS.innerHTML = opts('Day', 1, 31);
+    mS.innerHTML = opts('Month', 1, 12, function (i) { return MON[i - 1]; });
+    yS.innerHTML = opts('Year', y0, y1);
+  }
+  function show(dS, mS, yS, p) { if (dS) dS.value = p && p.d ? p.d : ''; mS.value = p ? p.m : ''; yS.value = p ? p.y : ''; }
+  function read(dS, mS, yS) {
+    var d = dS ? +dS.value : 0, m = +mS.value, y = +yS.value; if ((dS && !d) || !m || !y) return '';
+    return dS ? y + '-' + p2(m) + '-' + p2(Math.min(d, dim(y, m))) : y + '-' + p2(m);
+  }
+
+  function enhance(inp) {
+    if (inp.__dp || inp.hasAttribute('data-nodp') || !inp.parentNode) return;
+    var type = inp.getAttribute('type'); if (type !== 'date' && type !== 'month') return;
+    /* an invisible date box that only opens the browser calendar stays as it is */
+    var cs = window.getComputedStyle ? getComputedStyle(inp) : null;
+    if (cs && (cs.opacity === '0' || cs.visibility === 'hidden')) return;
+    inp.__dp = 1; css();
+    var monthOnly = type === 'month';
+    var wide = inp.offsetWidth > 230 || /\bw-full\b|\bw-\[100%\]/.test(inp.className);
+    var w = document.createElement('span'); w.className = 'scsdp' + (wide ? ' full' : '');
+    var cls = (inp.className || '').replace(/\bw-full\b|\bmax-w-\S+|\bw-\S+/g, '').trim();
+    var mk = function (c) { var s = document.createElement('select'); s.className = c + ' ' + cls; s.setAttribute('aria-label', c === 'd' ? 'Day' : c === 'm' ? 'Month' : 'Year'); s.setAttribute('data-nodate', ''); return s; };
+    if (!/\b(border|rounded)/.test(cls)) w.className += ' plain';
+    var dS = monthOnly ? null : mk('d'), mS = mk('m'), yS = mk('y'), boxes = monthOnly ? [mS, yS] : [dS, mS, yS];
+    boxes.forEach(function (s) { w.appendChild(s); });
+    inp.parentNode.insertBefore(w, inp.nextSibling);
+    var need = inp.required;
+    inp.style.display = 'none'; inp.removeAttribute('required'); inp.__dpWrap = w;
+    boxes.forEach(function (s) { s.required = need; });
+    /* React keeps its own "value" property on the input — programmatic writes must still go through it */
+    var own = Object.getOwnPropertyDescriptor(inp, 'value') || pd;
+    var sync = function () {
+      var p = isoParts(pd.get.call(inp));
+      fill(dS, mS, yS, p); show(dS, mS, yS, p);
+      boxes.forEach(function (s) { s.disabled = !!(inp.disabled || inp.readOnly); });
+    };
+    Object.defineProperty(inp, 'value', { configurable: true, get: function () { return pd.get.call(inp); }, set: function (v) { own.set.call(inp, v); sync(); } });
+    w.addEventListener('change', function (e) {
+      e.stopPropagation();
+      var v = read(dS, mS, yS), cur = pd.get.call(inp);
+      if (v && dS) dS.value = isoParts(v).d;
+      if (!v && boxes.some(function (s) { return s.value; })) return;   /* still choosing */
+      if (v === cur) return;
+      pd.set.call(inp, v);
+      inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }, true);
+    w.addEventListener('input', function (e) { e.stopPropagation(); }, true);
+    w.addEventListener('click', function (e) { e.stopPropagation(); });
+    new MutationObserver(sync).observe(inp, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
+    sync();
+    if (wide) room(w);
+  }
+  /* সরু দুই-তিন কলামের ফর্মে দিন-মাস-বছর ভেঙে নিচে নামত — তখন তারিখের ঘরটা পুরো সারি নেয় */
+  function room(w) {
+    var box = w.parentNode, grid = box && box.parentNode;
+    if (!grid || grid.nodeType !== 1 || !window.getComputedStyle) return;
+    var g = getComputedStyle(grid);
+    if (g.display.indexOf('grid') < 0 || g.gridTemplateColumns.split(' ').length < 2) return;
+    var n = box.clientWidth;
+    if (n > 0 && n < 240) box.style.gridColumn = '1 / -1';
+  }
+  var PICK = 'input[type=date],input[type=month]';
+  function scan(root) { if (!root.querySelectorAll) return; var l = root.querySelectorAll(PICK); for (var i = 0; i < l.length; i++) enhance(l[i]); }
+  function drop(n) {
+    if (n.nodeType !== 1) return;
+    var list = n.tagName === 'INPUT' ? [n] : n.querySelectorAll ? [].slice.call(n.querySelectorAll('input')) : [];
+    list.forEach(function (i) { if (i.__dpWrap && !i.isConnected && i.__dpWrap.parentNode) { i.__dpWrap.parentNode.removeChild(i.__dpWrap); i.__dp = 0; } });
+  }
+
+  /* ---------- 7 December 2026 ---------- */
+  var SH = 'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
+  var NB = ' ';
+  var IDX = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  /* a date is never taken out of the middle of a code such as SCS/2026-12-07 or Q-07.12.2026 */
+  var PRE = '(^|[^\\w/.\\-])', POST = '(?![\\w/]|[.\\-]\\d)';
+  var RX_ISO = new RegExp(PRE + '((?:19|20)\\d\\d)-(\\d\\d)-(\\d\\d)' + POST, 'g');
+  var RX_DMY = new RegExp(PRE + '(\\d{1,2})([./\\-])(\\d{1,2})\\3((?:19|20)\\d\\d)' + POST, 'g');
+  var RX_DMON = new RegExp(PRE + '(\\d{1,2})([ \\u00a0\\-])(' + SH + ')\\.?,?\\3((?:19|20)\\d\\d|\\d\\d(?![\\d:]))' + POST, 'gi');
+  var RX_MOND = new RegExp(PRE + '(' + SH + ')\\.? (\\d{1,2}), ((?:19|20)\\d\\d)' + POST, 'gi');
+  var RX_MONY = new RegExp(PRE + '(' + SH + ')\\.?([ \\u00a0\\-]| ’| \')((?:19|20)\\d\\d)' + POST, 'gi');
+  function month(name) { return IDX[String(name).slice(0, 3).toLowerCase()]; }
+  function say(pre, d, mi, y) {
+    if (mi < 0 || mi > 11 || !(d >= 1 && d <= 31)) return null;
+    return pre + d + NB + MON[mi] + NB + y;
+  }
+  function longDates(s) {
+    if (!/\d\d/.test(s)) return s;
+    return s
+      .replace(RX_ISO, function (all, pre, y, m, d, at, whole) { return /No:\s*$/.test(whole.slice(0, at + pre.length)) ? all : say(pre, +d, +m - 1, y) || all; })   /* "SCSWO No:2026-12-01" is a number, not a date */
+      .replace(RX_DMY, function (all, pre, d, sep, m, y) { return say(pre, +d, +m - 1, y) || all; })
+      .replace(RX_DMON, function (all, pre, d, sep, mon, y) { return say(pre, +d, month(mon), y.length === 2 ? '20' + y : y) || all; })
+      .replace(RX_MOND, function (all, pre, mon, d, y) { return say(pre, +d, month(mon), y) || all; })
+      .replace(RX_MONY, function (all, pre, mon, sep, y) { return pre + MON[month(mon)] + NB + y; });
+  }
+  window.scsLongDates = longDates;
+  var SKIP = 'script,style,textarea,input,code,pre,svg,noscript,.el,.page,.pages,.scsdp,[contenteditable]:not([contenteditable="false"]),[data-nodate]';
+  function textNode(t) {
+    var p = t.parentNode; if (!p || p.nodeType !== 1) return;
+    var v = t.nodeValue, out = longDates(v);
+    if (out === v) return;
+    /* an <option> without a value uses its text as the value */
+    if (p.tagName === 'OPTION' && !p.hasAttribute('value')) return;
+    if (p.closest(SKIP)) return;
+    t.nodeValue = out;
+  }
+  function dates(root) {
+    if (root.nodeType === 3) return textNode(root);
+    if (root.nodeType !== 1 || (root.closest && root.closest(SKIP))) return;
+    var w = root.ownerDocument.createTreeWalker(root, 4), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(textNode);
+  }
+  function watch(doc) {
+    if (!doc || !doc.body || doc.__scsDates) return; doc.__scsDates = 1;
+    dates(doc.body);
+    new (doc.defaultView || window).MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'characterData') { textNode(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) dates(m.addedNodes[j]);
+      }
+    }).observe(doc.body, { childList: true, subtree: true, characterData: true });
+  }
+  /* print windows and print frames get the same date style */
+  function frame(f) {
+    var go = function () { try { var d = f.contentDocument; if (d && d.body && !d.defaultView.__scsDP) watch(d); } catch (e) {} };
+    f.addEventListener('load', go); setTimeout(go, 60);
+  }
+  var nativeOpen = window.open;
+  window.open = function () {
+    var win = nativeOpen.apply(this, arguments);
+    if (win) setTimeout(function () { try { if (win.document && win.document.body && !win.__scsDP) dates(win.document.body); } catch (e) {} }, 80);
+    return win;
+  };
+
+  function start() {
+    scan(document); watch(document);
+    [].forEach.call(document.querySelectorAll('iframe'), frame);
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var a = ms[i].addedNodes, r = ms[i].removedNodes, j, n;
+        for (j = 0; j < r.length; j++) drop(r[j]);
+        for (j = 0; j < a.length; j++) {
+          n = a[j]; if (n.nodeType !== 1) continue;
+          if (n.tagName === 'INPUT') enhance(n); else scan(n);
+          if (n.tagName === 'IFRAME') frame(n);
+        }
+        if (ms[i].type === 'attributes' && ms[i].target.tagName === 'INPUT') enhance(ms[i].target);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  /* floating picker: scsDatePop(x, y, 'YYYY-MM-DD', function (iso) {}) */
+  window.scsDatePop = function (x, y, iso, cb) {
+    css(); var old = document.getElementById('scsdpop'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'scsdpop'; el.setAttribute('data-nodate', '');
+    el.innerHTML = '<div class="r"><select class="d"></select><select class="m"></select><select class="y"></select></div><div style="display:flex;gap:6px;justify-content:flex-end"><button data-a="t">Today</button><button data-a="x">Cancel</button><button class="pk" data-a="o">OK</button></div>';
+    document.body.appendChild(el);
+    var dS = el.querySelector('.d'), mS = el.querySelector('.m'), yS = el.querySelector('.y'), p = isoParts(iso) || todayParts();
+    fill(dS, mS, yS, p); show(dS, mS, yS, p);
+    var r = el.getBoundingClientRect(); el.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; el.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
+    var close = function () { el.remove(); document.removeEventListener('mousedown', away, true); };
+    var away = function (e) { if (!el.contains(e.target)) close(); };
+    setTimeout(function () { document.addEventListener('mousedown', away, true); }, 0);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
+      if (a === 't') { show(dS, mS, yS, todayParts()); return; }
+      if (a === 'o') { var v = read(dS, mS, yS); if (!v) return; close(); cb(v); return; }
+      close();
+    });
+  };
+})();
