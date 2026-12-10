@@ -24,5 +24,15 @@ window.MW_APPS = [
     color: '#059669',
     desc: 'Separate ledgers for office, family and trips — see who owes whom',
     desc_bn: 'অফিস, বাড়ি, পিকনিক — আলাদা আলাদা খাতায় হিসাব, কে কত পাবে'
+  },
+  {
+    key: 'image',
+    name: 'My Image',
+    name_bn: 'মাই ইমেজ',
+    path: 'apps/image/',
+    icon: '🖼️',
+    color: '#7c3aed',
+    desc: 'Crop, enhance, upscale up to 16K, remove background, resize and save',
+    desc_bn: 'ক্রপ, ইনহ্যান্স, ১৬K পর্যন্ত আপস্কেল, ব্যাকগ্রাউন্ড রিমুভ, রিসাইজ ও সেভ'
   }
 ];

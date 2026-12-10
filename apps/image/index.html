@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<!-- =====================================================================
+  My Workspace — My Image / মাই ইমেজ
+  ছবি আপলোড → ক্রপ (পাসপোর্ট / স্ট্যাম্প প্রিসেট বা ফ্রি) → রিসাইজ (px / mm / cm / inch) → ডাউনলোড
+  একটাই ফাইল, কোনো সার্ভার লাগে না — ছবি আপনার ফোন/কম্পিউটারের বাইরে যায় না।
+  ভাষা, থিম ও রং My Workspace এর সেটিং থেকে আসে (localStorage: mw_*)।
+====================================================================== -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e5007d">
+<title>My Image · My Workspace</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/img/favicon.png">
+<link rel="apple-touch-icon" href="../../assets/img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/app.css?v=1.3.2">
+<style>
+#side{display:none!important}
+body.app{display:block!important}
+
+.tbrand{display:flex!important}
+.pad{max-width:1180px}
+.mi{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:960px){.mi{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.mi .ctl{position:sticky;top:calc(var(--top-h) + 14px)}}
+.stagecard{padding:10px;margin:0}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:260px;max-height:68vh;border-radius:12px;overflow:hidden;background:
+ conic-gradient(#0000 25%,rgba(128,128,128,.14) 0 50%,#0000 0 75%,rgba(128,128,128,.14) 0) 0 0/20px 20px,var(--soft)}
+.stwrap{position:relative;line-height:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.stwrap canvas{display:block;max-width:100%;max-height:66vh;width:auto;height:auto}
+.cbox{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.52);border:2px solid #fff;cursor:move;touch-action:none}
+.cbox::before,.cbox::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#fff6,#fff6) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 66.66% 0/1px 100% no-repeat}
+.cbox::after{background:linear-gradient(#fff6,#fff6) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 66.66%/100% 1px no-repeat}
+.hd{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;display:flex;align-items:center;justify-content:center;touch-action:none}
+.hd::after{content:"";width:13px;height:13px;border-radius:4px;background:#fff;border:2px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.hd.n,.hd.s{cursor:ns-resize}.hd.e,.hd.w{cursor:ew-resize}.hd.nw,.hd.se{cursor:nwse-resize}.hd.ne,.hd.sw{cursor:nesw-resize}
+.stbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px}
+.stbar .grp{display:flex;gap:6px;flex-wrap:wrap}
+.readout{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:44px 20px;border:2px dashed var(--line);border-radius:18px;background:var(--card);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-soft)}
+.drop .big-ic{width:64px;height:64px;border-radius:20px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.drop .big-ic .ic{width:32px;height:32px}
+.drop b{font-size:1.1rem}.drop small{color:var(--muted)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px;margin-bottom:6px}
+.pr{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;color:var(--ink);line-height:1.25}
+.pr b{font-size:.84rem}.pr small{font-size:.72rem;color:var(--muted)}
+.pr.on{border-color:var(--acc);background:var(--acc-soft)}.pr.on b{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.lockrow{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:.88rem}
+.lockrow input{width:18px;height:18px;accent-color:var(--acc)}
+.info{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px dashed var(--line);font-size:.84rem;color:var(--ink2);font-variant-numeric:tabular-nums}
+.info b{color:var(--ink)}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 12px}
+.pvbox{margin-top:10px;display:flex;justify-content:center;padding:10px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.pvbox img{max-width:100%;max-height:200px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.h2{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tabs5{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:3px;margin-bottom:14px}
+.tabs5 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:11px;font-weight:600;font-size:.7rem;color:var(--ink2);line-height:1.15;text-align:center}
+.tabs5 button .ic{width:19px;height:19px}
+.tabs5 button.on{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.busy{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-weight:600;text-align:center;padding:20px}
+.busy.on{display:flex}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.busy .bp{height:6px;width:min(280px,70vw);background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}.busy .bp i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+.sl{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.sl span{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:var(--ink2)}.sl span i{font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums}
+.upg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.upg .pr{align-items:center;text-align:center}
+.fills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw.tr{background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/10px 10px}
+input[type=color].sw{-webkit-appearance:none;appearance:none;overflow:hidden}
+input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].sw::-webkit-color-swatch{border:0;border-radius:50%}
+.note{font-size:.8rem;color:var(--muted);margin:6px 0 10px;line-height:1.5}
+.sticky-act{display:flex;gap:8px;margin-top:12px}
+.sticky-act .btn{flex:1}
+</style>
+</head>
+<body class="app">
+<aside id="side"></aside>
+<div id="mainCol">
+  <header id="top"><div class="tin">
+    <a class="ibtn" href="../../" id="tBack"></a>
+    <a class="tbrand" href="../../" id="tBrand"></a>
+    <div class="ttl"><b id="tTitle"></b><small id="tSub"></small></div>
+    <button class="ibtn" id="tNew" hidden></button>
+  </div></header>
+  <main id="view"><div class="pad" id="root"></div></main>
+</div>
+<div id="toasts"></div>
+<div class="busy" id="busy"><div class="spin"></div><div id="busyMsg"></div><div class="bp" id="busyBar" hidden><i></i></div></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+(function () {
+  'use strict';
+  /* ================= My Workspace এর সেটিং (ভাষা, থিম, রং) ================= */
+  function lsGet(k, d) { try { var v = localStorage.getItem('mw_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  var lang = lsGet('lang', null) === 'en' ? 'en' : 'bn';
+  var sys = (lsGet('cache_settings', {}) || {}).system || {};
+  var L = function (en, bn) { return lang === 'en' ? en : (bn == null ? en : bn); };
+  function shade(hex, p) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, t = p < 0 ? 0 : 255, q = Math.abs(p); r = Math.round((t - r) * q + r); g = Math.round((t - g) * q + g); b = Math.round((t - b) * q + b); return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); }
+  function hexA(hex, a) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  (function applyTheme() {
+    var pref = lsGet('theme', null) || sys.theme || 'auto';
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var R = document.documentElement, acc = lsGet('accent', null) || sys.accent || '#e5007d';
+    R.dataset.theme = dark ? 'dark' : 'light';
+    R.style.setProperty('--acc', acc); R.style.setProperty('--acc-d', shade(acc, -0.15)); R.style.setProperty('--acc-soft', hexA(acc, dark ? 0.18 : 0.1));
+    R.style.setProperty('--fs', String(lsGet('fontScale', null) || sys.fontScale || 1));
+    R.dataset.density = lsGet('density', null) || sys.density || 'comfortable';
+    R.lang = lang;
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = acc;
+  })();
+
+  /* ================= ছোট সাহায্যকারী ================= */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var IC = {
+    back: '<path d="M15 18l-6-6 6-6"/>', up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
+    size: '<path d="M4 9V4h5M20 15v5h-5M4 4l7 7M20 20l-7-7"/>', rl: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>', rr: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+    fh: '<path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/>', fv: '<path d="M3 12h18M7 8l5-5 5 5zM7 16l5 5 5-5z"/>', undo: '<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    dl: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>', check: '<path d="M5 12l5 5 9-10"/>', img: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="M21 15l-5-5L5 21"/>', reset: '<path d="M3 12a9 9 0 1 0 3-6.7M3 3v5h5"/>', wand: '<path d="M15 4l5 5L8 21l-5-5zM14 7l3 3M5 3v3M3.5 4.5h3M19 15v3M17.5 16.5h3"/>', up2: '<path d="M8 3H3v5M3 3l7 7M16 21h5v-5M21 21l-7-7"/>', bg: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/>'
+  };
+  var ic = function (n, c) { return '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
+  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('#toasts').appendChild(t); requestAnimationFrame(function () { t.classList.add('in'); }); setTimeout(function () { t.remove(); }, 3200); }
+  function busy(on, msg, pct) { var b = $('#busy'); b.classList.toggle('on', !!on); $('#busyMsg').textContent = msg || ''; var bar = $('#busyBar'); bar.hidden = pct == null; if (pct != null) bar.firstChild.style.width = Math.round(pct * 100) + '%'; }
+  var tick = function () { return new Promise(function (r) { setTimeout(r, 30); }); };
+  var bn2en = function (s) { return String(s).replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); }); };
+  var num = function (v) { var n = parseFloat(bn2en(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+  var fmtN = function (n, d) { return (+n.toFixed(d == null ? 2 : d)).toString(); };
+  var fmtKB = function (b) { return b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB'; };
+
+  /* ================= অবস্থা ================= */
+  var W = null;           // কাজের ক্যানভাস (বর্তমান ছবি)
+  var ORIG = null;        // মূল ছবি (রিসেটের জন্য)
+  var undo = [];
+  var fname = 'image';
+  var crop = null;        // {x,y,w,h} ছবির পিক্সেলে
+  var ratio = 0;          // 0 = ফ্রি, নইলে w/h
+  var preset = 'free';
+  var tab = 'crop';
+  var out = { w: 0, h: 0, unit: 'px', dpi: 300, lock: true, fmt: 'jpeg', q: 0.95, maxkb: 0 };
+  var lastBlob = null, pvTimer = 0, pvUrl = '';
+  var enh = { auto: 70, bright: 0, contrast: 0, sat: 0, shadows: 0, highs: 0, sharp: 30, denoise: 15 };
+  var upT = { kind: 'x', v: 2 }, upSharp = 35, tol = 28, fillSel = 'keep', fillCol = '#ffffff';
+  var SMALL = null, enhTimer = 0, showOrig = false;
+
+  /* বাংলাদেশে প্রচলিত সাইজ (মিমি)। বদলাতে চাইলে এখানে বদলান। */
+  var PRESETS = [
+    { k: 'free', en: 'Free', bn: 'ফ্রি', sub: L('any shape', 'যেমন খুশি') },
+    { k: 'pass', en: 'Passport', bn: 'পাসপোর্ট', mm: [40, 50] },
+    { k: 'pass2', en: 'Passport (old)', bn: 'পাসপোর্ট (পুরনো)', mm: [45, 55] },
+    { k: 'stamp', en: 'Stamp', bn: 'স্ট্যাম্প', mm: [20, 25] },
+    { k: 'stamp2', en: 'Stamp (large)', bn: 'স্ট্যাম্প (বড়)', mm: [25, 30] },
+    { k: 'pp35', en: 'Visa / ID', bn: 'ভিসা / আইডি', mm: [35, 45] },
+    { k: 'us2', en: 'US 2×2 in', bn: 'US ২×২ ইঞ্চি', mm: [50.8, 50.8] },
+    { k: 'sig', en: 'Signature', bn: 'স্বাক্ষর', mm: [60, 20] },
+    { k: 'r11', en: 'Square 1:1', bn: 'স্কয়ার ১:১', r: 1 },
+    { k: 'r43', en: '4:3', bn: '৪:৩', r: 4 / 3 },
+    { k: 'r169', en: '16:9', bn: '১৬:৯', r: 16 / 9 },
+    { k: 'r32', en: '3:2', bn: '৩:২', r: 1.5 }
+  ];
+  var pByK = function (k) { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].k === k) return PRESETS[i]; return PRESETS[0]; };
+
+  /* ================= শেল ================= */
+  $('#tBack').innerHTML = ic('back');
+  $('#tBrand').innerHTML = '<img class="brand-img" src="../../assets/img/icon-192.png" width="34" height="34" alt="">';
+  $('#tNew').innerHTML = ic('up');
+  $('#tNew').title = L('New image', 'নতুন ছবি');
+  $('#tTitle').textContent = L('My Image', 'মাই ইমেজ');
+  document.title = L('My Image', 'মাই ইমেজ') + ' · My Workspace';
+  $('#tNew').onclick = function () { $('#file').click(); };
+
+  /* ================= ফাইল লোড ================= */
+  function loadFile(f) {
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { toast(L('Please choose an image file', 'একটা ছবির ফাইল দিন')); return; }
+    fname = (f.name || 'image').replace(/\.[^.]+$/, '').replace(/[^\wঀ-৿-]+/g, '_') || 'image';
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0); URL.revokeObjectURL(url);
+      W = c; ORIG = copyCanvas(c); undo = []; lastBlob = null;
+      initCrop(); out.w = 0; setOutFromImage(); tab = 'crop'; render();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); toast(L('Could not open this image', 'ছবিটা খোলা যায়নি')); };
+    im.src = url;
+  }
+  function copyCanvas(c) { var n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); return n; }
+  $('#file').onchange = function (e) { loadFile(e.target.files[0]); e.target.value = ''; };
+  window.addEventListener('paste', function (e) { var it = (e.clipboardData || {}).items || []; for (var i = 0; i < it.length; i++) if (it[i].type.indexOf('image') === 0) { loadFile(it[i].getAsFile()); break; } });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+  function pushUndo() { undo.push(copyCanvas(W)); if (undo.length > 12) undo.shift(); }
+  function setW(c) { W = c; lastBlob = null; }
+
+  /* ================= ক্রপ বক্স ================= */
+  function fitCrop(r) {   // চাওয়া অনুপাতে ছবির ভেতর সবচেয়ে বড় বক্স, মাঝখানে
+    var iw = W.width, ih = W.height, w, h;
+    if (!r) { return { x: Math.round(iw * .05), y: Math.round(ih * .05), w: Math.round(iw * .9), h: Math.round(ih * .9) }; }
+    if (iw / ih > r) { h = ih * .9; w = h * r; } else { w = iw * .9; h = w / r; }
+    return { x: Math.round((iw - w) / 2), y: Math.round((ih - h) / 2), w: Math.round(w), h: Math.round(h) };
+  }
+  function initCrop() { crop = fitCrop(ratio); }
+  function clampBox(b) {
+    var iw = W.width, ih = W.height;
+    b.w = Math.max(8, Math.min(b.w, iw)); b.h = Math.max(8, Math.min(b.h, ih));
+    b.x = Math.max(0, Math.min(b.x, iw - b.w)); b.y = Math.max(0, Math.min(b.y, ih - b.h)); return b;
+  }
+  function choosePreset(k) {
+    preset = k; var p = pByK(k);
+    ratio = p.mm ? p.mm[0] / p.mm[1] : (p.r || 0);
+    crop = fitCrop(ratio);
+    if (p.mm) { out.unit = 'mm'; out.w = p.mm[0]; out.h = p.mm[1]; out.lock = true; }
+    render();
+  }
+
+  var drag = null;
+  function pt(e, wrap) { var r = wrap.getBoundingClientRect(), s = W.width / r.width; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s, s: s }; }
+  function startDrag(e, mode) {
+    var wrap = $('.stwrap'); if (!wrap) return;
+    e.preventDefault(); e.stopPropagation();
+    var p = pt(e, wrap);
+    drag = { mode: mode, sx: p.x, sy: p.y, b: { x: crop.x, y: crop.y, w: crop.w, h: crop.h }, id: e.pointerId };
+    try { e.target.setPointerCapture(e.pointerId); } catch (x) { }
+  }
+  function onMove(e) {
+    if (!drag) return; var wrap = $('.stwrap'); if (!wrap) return;
+    var p = pt(e, wrap), dx = p.x - drag.sx, dy = p.y - drag.sy, b = drag.b, m = drag.mode, iw = W.width, ih = H();
+    function H() { return W.height; }
+    var n;
+    if (m === 'move') {
+      n = { x: Math.max(0, Math.min(b.x + dx, iw - b.w)), y: Math.max(0, Math.min(b.y + dy, ih - b.h)), w: b.w, h: b.h };
+    } else if (m === 'new') {
+      var x0 = Math.max(0, Math.min(iw, drag.sx)), y0 = Math.max(0, Math.min(ih, drag.sy)), x1 = Math.max(0, Math.min(iw, p.x)), y1 = Math.max(0, Math.min(ih, p.y));
+      var w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+      if (ratio) { if (w / (h || 1) > ratio) w = h * ratio; else h = w / ratio; }
+      n = { x: x1 < x0 ? x0 - w : x0, y: y1 < y0 ? y0 - h : y0, w: w, h: h };
+    } else {
+      var l = b.x, t = b.y, r = b.x + b.w, bt = b.y + b.h;
+      if (m.indexOf('w') >= 0) l = Math.min(b.x + dx, r - 8);
+      if (m.indexOf('e') >= 0) r = Math.max(b.x + b.w + dx, l + 8);
+      if (m.indexOf('n') >= 0) t = Math.min(b.y + dy, bt - 8);
+      if (m.indexOf('s') >= 0) bt = Math.max(b.y + b.h + dy, t + 8);
+      l = Math.max(0, l); t = Math.max(0, t); r = Math.min(iw, r); bt = Math.min(ih, bt);
+      var w2 = r - l, h2 = bt - t;
+      if (ratio) {
+        var hasX = m.indexOf('w') >= 0 || m.indexOf('e') >= 0, hasY = m.indexOf('n') >= 0 || m.indexOf('s') >= 0;
+        if (hasX && hasY) { if (w2 / h2 > ratio) w2 = h2 * ratio; else h2 = w2 / ratio; }
+        else if (hasX) { h2 = w2 / ratio; }
+        else { w2 = h2 * ratio; }
+        // সীমার ভেতরে রাখতে ছোট করা
+        var fx = hasX && !hasY ? (b.y + b.h / 2) : 0, fy = hasY && !hasX ? (b.x + b.w / 2) : 0;
+        var maxW = iw, maxH = ih;
+        if (hasX && !hasY) { var hh = Math.min(fx, ih - fx) * 2; if (h2 > hh) { h2 = hh; w2 = h2 * ratio; } }
+        if (hasY && !hasX) { var ww = Math.min(fy, iw - fy) * 2; if (w2 > ww) { w2 = ww; h2 = w2 / ratio; } }
+        if (w2 > maxW) { w2 = maxW; h2 = w2 / ratio; } if (h2 > maxH) { h2 = maxH; w2 = h2 * ratio; }
+        // নোঙর: উল্টো দিকের কোণ/প্রান্ত স্থির
+        var nx, ny;
+        if (hasX && hasY) { nx = m.indexOf('w') >= 0 ? b.x + b.w - w2 : b.x; ny = m.indexOf('n') >= 0 ? b.y + b.h - h2 : b.y; }
+        else if (hasX) { nx = m.indexOf('w') >= 0 ? b.x + b.w - w2 : b.x; ny = b.y + b.h / 2 - h2 / 2; }
+        else { ny = m.indexOf('n') >= 0 ? b.y + b.h - h2 : b.y; nx = b.x + b.w / 2 - w2 / 2; }
+        n = { x: nx, y: ny, w: w2, h: h2 };
+        n.x = Math.max(0, Math.min(n.x, iw - n.w)); n.y = Math.max(0, Math.min(n.y, ih - n.h));
+      } else n = { x: l, y: t, w: w2, h: h2 };
+    }
+    crop = n; paintBox();
+  }
+  function endDrag() {
+    if (!drag) return; var wasNew = drag.mode === 'new'; drag = null;
+    if (crop.w < 8 || crop.h < 8) crop = fitCrop(ratio);
+    crop = { x: Math.round(crop.x), y: Math.round(crop.y), w: Math.round(crop.w), h: Math.round(crop.h) };
+    clampBox(crop); render(true);
+  }
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  function paintBox() {
+    var box = $('.cbox'), cv = $('.stwrap canvas'); if (!box || !cv) return;
+    var k = cv.clientWidth / W.width;
+    box.style.left = crop.x * k + 'px'; box.style.top = crop.y * k + 'px'; box.style.width = crop.w * k + 'px'; box.style.height = crop.h * k + 'px';
+    var ro = $('#ro'); if (ro) ro.innerHTML = cropInfo();
+  }
+  function cropInfo() {
+    var s = '<b>' + Math.round(crop.w) + ' × ' + Math.round(crop.h) + '</b> px';
+    var p = pByK(preset);
+    if (p.mm) { var dpi = Math.round(crop.w / (p.mm[0] / 25.4)); s += ' · ' + L('≈ ', '≈ ') + '<b>' + dpi + '</b> dpi ' + L('at ', '') + fmtN(p.mm[0], 1) + '×' + fmtN(p.mm[1], 1) + ' mm' + (lang === 'bn' ? ' এ' : ''); }
+    return s;
+  }
+
+  /* ================= ক্রপ প্রয়োগ, ঘোরানো, উল্টানো ================= */
+  function applyCrop() {
+    pushUndo();
+    var c = document.createElement('canvas'); c.width = Math.round(crop.w); c.height = Math.round(crop.h);
+    c.getContext('2d').drawImage(W, Math.round(crop.x), Math.round(crop.y), c.width, c.height, 0, 0, c.width, c.height);
+    setW(c); var p = pByK(preset);
+    ratio = p.mm ? p.mm[0] / p.mm[1] : (p.r || 0);
+    crop = fitCrop(ratio);
+    if (p.mm) { out.unit = 'mm'; out.w = p.mm[0]; out.h = p.mm[1]; out.lock = true; } else { out.w = 0; setOutFromImage(); }
+    tab = 'size'; render(); toast(L('Cropped. Now set the size and save.', 'ক্রপ হয়েছে। এবার সাইজ ঠিক করে সেভ করুন।'));
+  }
+  function transform(kind) {
+    pushUndo(); var w = W.width, h = W.height, c = document.createElement('canvas'), g;
+    if (kind === 'rl' || kind === 'rr') { c.width = h; c.height = w; g = c.getContext('2d'); g.translate(kind === 'rr' ? h : 0, kind === 'rr' ? 0 : w); g.rotate(kind === 'rr' ? Math.PI / 2 : -Math.PI / 2); }
+    else { c.width = w; c.height = h; g = c.getContext('2d'); if (kind === 'fh') { g.translate(w, 0); g.scale(-1, 1); } else { g.translate(0, h); g.scale(1, -1); } }
+    g.drawImage(W, 0, 0); setW(c); crop = fitCrop(ratio); out.w = 0; if (!pByK(preset).mm) setOutFromImage(); render();
+  }
+  function doUndo() { if (!undo.length) return; setW(undo.pop()); crop = fitCrop(ratio); if (!pByK(preset).mm) { out.w = 0; setOutFromImage(); } render(); }
+  function doReset() { pushUndo(); setW(copyCanvas(ORIG)); preset = 'free'; ratio = 0; crop = fitCrop(0); out.w = 0; out.unit = 'px'; setOutFromImage(); render(); }
+
+  /* ================= রিসাইজ (px / mm / cm / inch) ================= */
+  var UNITS = { px: 0, mm: 25.4, cm: 2.54, in: 1 };
+  function toPx(v, u) { return u === 'px' ? v : v / (u === 'in' ? 1 : UNITS[u]) * out.dpi; }
+  function fromPx(px, u) { return u === 'px' ? px : px / out.dpi * (u === 'in' ? 1 : UNITS[u]); }
+  function outPx() { return { w: Math.max(1, Math.round(toPx(out.w, out.unit))), h: Math.max(1, Math.round(toPx(out.h, out.unit))) }; }
+  function setOutFromImage() { out.unit = out.unit || 'px'; out.w = fromPx(W.width, out.unit); out.h = fromPx(W.height, out.unit); roundOut(); }
+  function roundOut() { var d = out.unit === 'px' ? 0 : out.unit === 'in' ? 3 : 2; out.w = +out.w.toFixed(d); out.h = +out.h.toFixed(d); }
+  function changeUnit(u) { var px = outPx(); out.unit = u; out.w = fromPx(px.w, u); out.h = fromPx(px.h, u); roundOut(); render(); }
+  function aspect() { return W.width / W.height; }
+
+  function renderOut() {   // ধাপে ধাপে অর্ধেক করে ছোট করা — ভালো মান পেতে
+    var o = outPx(), src = W;
+    var bg = document.createElement('canvas');
+    var cw = src.width, ch = src.height, cur = src;
+    while (cw / 2 >= o.w && ch / 2 >= o.h) {
+      cw = Math.max(1, Math.floor(cw / 2)); ch = Math.max(1, Math.floor(ch / 2));
+      var t = document.createElement('canvas'); t.width = cw; t.height = ch; var tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(cur, 0, 0, cw, ch); cur = t;
+    }
+    bg.width = o.w; bg.height = o.h; var g = bg.getContext('2d');
+    if (out.fmt === 'jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, o.w, o.h); }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, o.w, o.h);
+    return bg;
+  }
+  var MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }, EXT = { jpeg: 'jpg', png: 'png', webp: 'webp' };
+  function toBlob(c, q) { return new Promise(function (res) { c.toBlob(res, MIME[out.fmt], q); }); }
+  async function makeBlob() {
+    var c = renderOut(), b;
+    if (out.fmt !== 'png' && out.maxkb > 0) {   // নির্দিষ্ট KB এর মধ্যে আনতে কোয়ালিটি খোঁজা
+      var lo = 0.05, hi = 0.98, best = null;
+      b = await toBlob(c, hi);
+      if (b.size <= out.maxkb * 1024) best = b;
+      else { for (var i = 0; i < 8; i++) { var mid = (lo + hi) / 2; b = await toBlob(c, mid); if (b.size <= out.maxkb * 1024) { best = b; lo = mid; } else hi = mid; } }
+      if (!best) { best = await toBlob(c, 0.05); best._over = true; }
+      b = best;
+    } else b = await toBlob(c, out.fmt === 'png' ? undefined : out.q);
+    return embedDpi(b, out.dpi);
+  }
+  /* ছাপার মাপ ঠিক রাখতে ফাইলে DPI লিখে দেওয়া (JPEG: JFIF, PNG: pHYs) */
+  var crcT = null;
+  function crc32(u8) { if (!crcT) { crcT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; } } var r = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) r = crcT[(r ^ u8[i]) & 255] ^ (r >>> 8); return (r ^ 0xFFFFFFFF) >>> 0; }
+  async function embedDpi(blob, dpi) {
+    try {
+      var u8 = new Uint8Array(await blob.arrayBuffer()), keep = blob._over;
+      if (out.fmt === 'jpeg' && u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF && u8[3] === 0xE0 && u8[6] === 0x4A) { u8[13] = 1; u8[14] = dpi >> 8; u8[15] = dpi & 255; u8[16] = dpi >> 8; u8[17] = dpi & 255; }
+      else if (out.fmt === 'png' && u8[1] === 0x50) {
+        var ppm = Math.round(dpi / 0.0254), chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+        dv.setUint32(0, 9); chunk.set([0x70, 0x48, 0x59, 0x73], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1; dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+        var res = new Uint8Array(u8.length + 21); res.set(u8.subarray(0, 33)); res.set(chunk, 33); res.set(u8.subarray(33), 54); u8 = res;
+      }
+      var nb = new Blob([u8], { type: MIME[out.fmt] }); nb._over = keep; return nb;
+    } catch (e) { return blob; }
+  }
+  function schedulePreview() {
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(async function () {
+      if (tab !== 'size' || !W) return;
+      var info = $('#pvinfo'); if (!info) return;
+      var o0 = outPx(); if (o0.w * o0.h > 12e6) { info.innerHTML = '<b>' + o0.w + ' × ' + o0.h + '</b> px · ' + fmtN(o0.w * o0.h / 1e6, 1) + ' MP<br>' + esc(L('Large image — preview skipped, file size is shown after download.', 'বড় ছবি — প্রিভিউ বাদ, ফাইলের সাইজ ডাউনলোডের পর দেখাবে।')); var pi = $('#pvimg'); if (pi) pi.removeAttribute('src'); lastBlob = null; return; }
+      var b = await makeBlob(); lastBlob = b;
+      if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = URL.createObjectURL(b);
+      var img = $('#pvimg'), inf = $('#pvinfo'); if (!img || !inf) return;
+      var o = outPx(); img.src = pvUrl;
+      inf.innerHTML = '<b>' + o.w + ' × ' + o.h + '</b> px · <b>' + fmtKB(b.size) + '</b> · ' + out.fmt.toUpperCase() + ' · ' + out.dpi + ' dpi' + (b._over ? '<br><span style="color:var(--err)">' + esc(L('Could not reach the target size — try a smaller dimension.', 'টার্গেট সাইজে আনা গেল না — মাপ আরও ছোট করুন।')) + '</span>' : '');
+    }, 220);
+  }
+  async function download() {
+    busy(true, L('Preparing file…', 'ফাইল তৈরি হচ্ছে…')); await tick(); var b;
+    try { b = lastBlob || await makeBlob(); } catch (e) { busy(false); toast(L('Could not create this size on this device.', 'এই ডিভাইসে এত বড় ফাইল বানানো গেল না।')); return; }
+    busy(false); lastBlob = b; var o = outPx();
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname + '-' + o.w + 'x' + o.h + '.' + EXT[out.fmt];
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast(L('Saved: ', 'সেভ হয়েছে: ') + fmtKB(b.size));
+  }
+
+  /* ================= ছবির কাজ: ইনহ্যান্স / আপস্কেল / ব্যাকগ্রাউন্ড ================= */
+  function mk(w, h) {   // বড় ক্যানভাস বানানো যায় কিনা যাচাই করে
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); if (!g) throw new Error('canvas');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 1, 1); g.fillRect(w - 1, h - 1, 1, 1);
+    if (g.getImageData(w - 1, h - 1, 1, 1).data[3] === 0) throw new Error('canvas');
+    g.clearRect(0, 0, w, h); return c;
+  }
+  function boxBlur(d, w, h, r) {
+    var tmp = new Uint8ClampedArray(d.length), o = new Uint8ClampedArray(d.length), div = 2 * r + 1, x, y, c, i, sum, row, idx, st = w * 4;
+    for (y = 0; y < h; y++) { row = y * st; for (c = 0; c < 3; c++) { sum = 0; for (i = -r; i <= r; i++) sum += d[row + Math.min(w - 1, Math.max(0, i)) * 4 + c]; for (x = 0; x < w; x++) { tmp[row + x * 4 + c] = sum / div; sum += d[row + Math.min(w - 1, x + r + 1) * 4 + c] - d[row + Math.max(0, x - r) * 4 + c]; } } }
+    for (x = 0; x < w; x++) { for (c = 0; c < 3; c++) { sum = 0; for (i = -r; i <= r; i++) sum += tmp[Math.min(h - 1, Math.max(0, i)) * st + x * 4 + c]; for (y = 0; y < h; y++) { o[y * st + x * 4 + c] = sum / div; sum += tmp[Math.min(h - 1, y + r + 1) * st + x * 4 + c] - tmp[Math.max(0, y - r) * st + x * 4 + c]; } } }
+    for (i = 3; i < d.length; i += 4) o[i] = d[i]; return o;
+  }
+  function sharpenData(d, w, h, amount, radius) {
+    if (amount <= 0) return; var b = boxBlur(d, w, h, radius), i, k, v, df;
+    for (i = 0; i < d.length; i += 4) for (k = 0; k < 3; k++) { df = d[i + k] - b[i + k]; if (df > 2 || df < -2) { v = d[i + k] + amount * df; d[i + k] = v; } }
+  }
+  function enhance(src, p) {
+    var w = src.width, h = src.height, c = mk(w, h), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    var id = g.getImageData(0, 0, w, h), d = id.data, n = w * h, i, k;
+    if (p.denoise > 0) {
+      var bl = boxBlur(d, w, h, 1), t = p.denoise / 100;
+      for (i = 0; i < d.length; i += 4) {
+        var l1 = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, l2 = bl[i] * .3 + bl[i + 1] * .59 + bl[i + 2] * .11, wt = t * Math.max(0, 1 - Math.abs(l1 - l2) / 40);
+        if (wt > 0) { d[i] += (bl[i] - d[i]) * wt; d[i + 1] += (bl[i + 1] - d[i + 1]) * wt; d[i + 2] += (bl[i + 2] - d[i + 2]) * wt; }
+      }
+    }
+    var lo = [0, 0, 0], hi = [255, 255, 255], a = p.auto / 100;
+    if (a > 0) {
+      var stp = Math.max(1, Math.floor(n / 250000));
+      for (k = 0; k < 3; k++) {
+        var hist = new Uint32Array(256), cnt = 0; for (i = 0; i < n; i += stp) { hist[d[i * 4 + k]]++; cnt++; }
+        var acc = 0, cl = cnt * 0.005, v;
+        for (v = 0; v < 256; v++) { acc += hist[v]; if (acc > cl) { lo[k] = v; break; } }
+        acc = 0; for (v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cl) { hi[k] = v; break; } }
+        lo[k] = Math.min(lo[k], 70) * a; hi[k] = 255 - (255 - Math.max(hi[k], 185)) * a; if (hi[k] - lo[k] < 60) hi[k] = lo[k] + 60;
+      }
+    }
+    var luts = [], bt = p.bright / 100 * .5, ct = 1 + p.contrast / 100 * 1.2, sh = p.shadows / 100, hl = p.highs / 100;
+    for (k = 0; k < 3; k++) {
+      var L2 = new Uint8ClampedArray(256);
+      for (var v2 = 0; v2 < 256; v2++) {
+        var x = (v2 - lo[k]) / (hi[k] - lo[k]); x = Math.max(0, Math.min(1, x));
+        x += sh * 2 * (1 - x) * (1 - x) * x; x -= hl * 2 * x * x * (1 - x);
+        x += bt; x = (x - .5) * ct + .5; L2[v2] = x * 255;
+      }
+      luts.push(L2);
+    }
+    var sat = 1 + p.sat / 50;
+    for (i = 0; i < d.length; i += 4) {
+      var r = luts[0][d[i]], gg = luts[1][d[i + 1]], b = luts[2][d[i + 2]];
+      if (sat !== 1) { var ll = r * .299 + gg * .587 + b * .114; r = ll + (r - ll) * sat; gg = ll + (gg - ll) * sat; b = ll + (b - ll) * sat; }
+      d[i] = r; d[i + 1] = gg; d[i + 2] = b;
+    }
+    if (p.sharp > 0) sharpenData(d, w, h, p.sharp / 100 * 1.1, Math.max(1, Math.min(3, Math.round(Math.max(w, h) / 900))));
+    g.putImageData(id, 0, 0); return c;
+  }
+  function upscaleTo(src, tw, th, sharp) {
+    var cur = src, big = tw * th > 36e6;
+    while (cur.width < tw) {
+      var nw = Math.min(tw, Math.round(cur.width * 2)), nh = nw === tw ? th : Math.round(cur.height * nw / cur.width);
+      if (big && nw === tw && sharp > 0) { var sg = cur.getContext('2d'), sid = sg.getImageData(0, 0, cur.width, cur.height); sharpenData(sid.data, cur.width, cur.height, sharp / 100 * 1.4, 1); sg.putImageData(sid, 0, 0); sharp = 0; }
+      var nc = mk(nw, nh), ng = nc.getContext('2d'); ng.imageSmoothingEnabled = true; ng.imageSmoothingQuality = 'high'; ng.drawImage(cur, 0, 0, nw, nh); cur = nc;
+    }
+    if (!big && sharp > 0) { var fg = cur.getContext('2d'), fid = fg.getImageData(0, 0, cur.width, cur.height); sharpenData(fid.data, cur.width, cur.height, sharp / 100 * 1.2, tw / src.width > 3 ? 2 : 1); fg.putImageData(fid, 0, 0); }
+    return cur;
+  }
+  function upTarget() {   // বর্তমান ছবির জন্য নতুন মাপ
+    var long = Math.max(W.width, W.height), f = upT.kind === 'x' ? upT.v : upT.v / long;
+    return { f: f, w: Math.round(W.width * f), h: Math.round(W.height * f) };
+  }
+  function removePlain(src, tolv) {
+    var w = src.width, h = src.height, c = mk(w, h), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    var id = g.getImageData(0, 0, w, h), d = id.data, i, x, y, k;
+    var rs = [], gs = [], bs = [], st = Math.max(1, Math.floor((w + h) / 200));
+    function smp(px, py) { var o = (py * w + px) * 4; rs.push(d[o]); gs.push(d[o + 1]); bs.push(d[o + 2]); }
+    for (x = 0; x < w; x += st) { smp(x, 0); smp(x, h - 1); } for (y = 0; y < h; y += st) { smp(0, y); smp(w - 1, y); }
+    var med = function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }, br = med(rs), bgc = med(gs), bb = med(bs);
+    var th = tolv * 2.6 + 8, th2 = th * th;
+    function isBg(o) { var dr = d[o] - br, dg = d[o + 1] - bgc, db = d[o + 2] - bb; return dr * dr * .6 + dg * dg * 1.2 + db * db * .5 < th2 * 1.2; }
+    var vis = new Uint8Array(w * h), stack = new Int32Array(w * h), sp = 0, q;
+    function push(px, py) { var o = py * w + px; if (!vis[o] && isBg(o * 4)) { vis[o] = 1; stack[sp++] = o; } }
+    for (x = 0; x < w; x++) { push(x, 0); push(x, h - 1); } for (y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+    while (sp) { q = stack[--sp]; x = q % w; y = (q - x) / w; if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1); }
+    var al = new Float32Array(w * h); for (i = 0; i < w * h; i++) al[i] = vis[i] ? 0 : 1;
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { i = y * w + x; var s2 = al[i - 1] + al[i + 1] + al[i - w] + al[i + w]; if (s2 > 0 && s2 < 4) vis[i] = vis[i] ? vis[i] : 2; }
+    for (i = 0; i < w * h; i++) { var o = i * 4; if (vis[i] === 1) d[o + 3] = 0; else if (vis[i] === 2) { x = i % w; y = (i - x) / w; d[o + 3] = Math.round(255 * ((al[i] * 4 + al[i - 1] + al[i + 1] + al[i - w] + al[i + w]) / 8)); } }
+    g.putImageData(id, 0, 0); return c;
+  }
+  function blobToCanvas(b) {
+    return new Promise(function (res, rej) { var u = URL.createObjectURL(b), im = new Image(); im.onload = function () { var c = mk(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); res(c); }; im.onerror = rej; im.src = u; });
+  }
+  async function run(msg, fn, after) {
+    busy(true, msg); await tick();
+    try { var r = await fn(); if (r) { pushUndo(); setW(r); } if (after) after(); render(); }
+    catch (e) { console.error(e); toast(L('Could not finish — the image may be too large for this device.', 'কাজটা শেষ হয়নি — ছবি এই ডিভাইসের জন্য হয়তো খুব বড়।')); }
+    busy(false);
+  }
+  function doEnhance() { run(L('Enhancing…', 'ছবি ইনহ্যান্স হচ্ছে…'), function () { return enhance(W, enh); }); }
+  function doUpscale() {
+    var t = upTarget(); if (t.f <= 1.001) return;
+    run(L('Upscaling to ', 'আপস্কেল হচ্ছে ') + t.w + ' × ' + t.h + '…', function () { return upscaleTo(W, t.w, t.h, upSharp); }, function () { out.unit = 'px'; out.w = 0; setOutFromImage(); });
+  }
+  function doPlainBg() { run(L('Removing background…', 'ব্যাকগ্রাউন্ড মুছছে…'), function () { return removePlain(W, tol); }); }
+  async function doAiBg() {
+    busy(true, L('Loading the AI model (first time ~40 MB)…', 'এআই মডেল লোড হচ্ছে (প্রথমবার ~৪০ MB)…'), 0); await tick();
+    try {
+      var mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+      var src = W; if (Math.max(src.width, src.height) > 2600) { var f = 2600 / Math.max(src.width, src.height), sc = mk(Math.round(src.width * f), Math.round(src.height * f)); sc.getContext('2d').drawImage(src, 0, 0, sc.width, sc.height); src = sc; }
+      var inB = await new Promise(function (r) { src.toBlob(r, 'image/png'); });
+      var outB = await mod.removeBackground(inB, { progress: function (key, cur, tot) { busy(true, (/fetch/.test(key) ? L('Downloading model…', 'মডেল নামছে…') : L('Detecting the subject…', 'ছবির মূল অংশ খুঁজছে…')), tot ? cur / tot : null); } });
+      var rc = await blobToCanvas(outB);
+      if (rc.width !== W.width) { var fc = mk(W.width, W.height), fg = fc.getContext('2d'); fg.imageSmoothingQuality = 'high'; fg.drawImage(rc, 0, 0, W.width, W.height); rc = fc; }
+      pushUndo(); setW(rc); render(); toast(L('Background removed', 'ব্যাকগ্রাউন্ড মুছে গেছে'));
+    } catch (e) { console.error(e); toast(L('AI needs internet the first time. Try the "plain background" button instead.', 'এআই প্রথমবার ইন্টারনেট চায়। না হলে "সাধারণ রঙের ব্যাকগ্রাউন্ড" বাটন দিন।')); }
+    busy(false);
+  }
+  function fillBg(col) { pushUndo(); var c = mk(W.width, W.height), g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.drawImage(W, 0, 0); setW(c); render(); }
+
+  /* ================= ছবি আঁকা (UI) ================= */
+  function render(keepStage) {
+    var root = $('#root'); $('#tNew').hidden = !W;
+    $('#tSub').textContent = W ? W.width + ' × ' + W.height + ' px' : '';
+    if (!W) {
+      root.innerHTML = '<div class="pad narrow" style="padding:0"><label class="drop" id="drop" for="file"><span class="big-ic">' + ic('img') + '</span><b>' + esc(L('Choose or drop a photo', 'ছবি বাছুন বা এখানে ছেড়ে দিন')) + '</b><small>' + esc(L('Crop to passport / stamp size, resize in px, mm, cm or inch. Your photo never leaves this device.', 'পাসপোর্ট / স্ট্যাম্প সাইজে ক্রপ, আর px, মিমি, সেমি বা ইঞ্চিতে রিসাইজ। ছবি এই ডিভাইসের বাইরে যায় না।')) + '</small><span class="btn pri" style="margin-top:6px">' + ic('up') + esc(L('Select photo', 'ছবি নিন')) + '</span></label></div>';
+      return;
+    }
+    if (keepStage && $('.stwrap')) { paintBox(); var pb = $('#ro'); if (pb) pb.innerHTML = cropInfo(); return; }
+    root.innerHTML = '<div class="mi"><div><div class="card stagecard"><div class="stage" id="stage"><div class="stwrap" id="stwrap"></div></div>' +
+      '<div class="stbar"><div class="grp">' +
+      '<button class="btn sm" data-a="rl" title="' + esc(L('Rotate left', 'বামে ঘোরান')) + '">' + ic('rl') + '</button>' +
+      '<button class="btn sm" data-a="rr" title="' + esc(L('Rotate right', 'ডানে ঘোরান')) + '">' + ic('rr') + '</button>' +
+      '<button class="btn sm" data-a="fh" title="' + esc(L('Flip horizontal', 'আড়াআড়ি উল্টান')) + '">' + ic('fh') + '</button>' +
+      '<button class="btn sm" data-a="fv" title="' + esc(L('Flip vertical', 'উপর-নিচ উল্টান')) + '">' + ic('fv') + '</button>' +
+      '<button class="btn sm" data-a="undo"' + (undo.length ? '' : ' disabled') + '>' + ic('undo') + esc(L('Undo', 'আগের অবস্থা')) + '</button>' +
+      '<button class="btn sm ghost" data-a="reset">' + ic('reset') + esc(L('Original', 'মূল ছবি')) + '</button></div>' +
+      '<div class="readout" id="ro"></div></div></div></div>' +
+      '<div class="ctl"><div class="card" style="margin:0"><div class="tabs5">' + [['crop', 'crop', L('Crop', 'ক্রপ')], ['enh', 'wand', L('Enhance', 'ইনহ্যান্স')], ['up', 'up2', L('Upscale', 'আপস্কেল')], ['bg', 'bg', L('Background', 'ব্যাকগ্রাউন্ড')], ['size', 'size', L('Resize & Save', 'রিসাইজ ও সেভ')]].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + ic(t[1]) + '<span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>' +
+      '<div id="panel"></div></div></div></div>';
+    // ক্যানভাস
+    var cv = document.createElement('canvas'); cv.width = W.width; cv.height = W.height; cv.getContext('2d').drawImage(W, 0, 0);
+    var wrap = $('#stwrap'); wrap.appendChild(cv);
+    if (tab === 'crop') {
+      var box = document.createElement('div'); box.className = 'cbox';
+      ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) {
+        var d = document.createElement('div'); d.className = 'hd ' + h;
+        d.style.left = /w$|^w/.test(h) && h.indexOf('e') < 0 ? '0' : h.indexOf('e') >= 0 ? '100%' : '50%';
+        d.style.top = h.indexOf('n') >= 0 ? '0' : h.indexOf('s') >= 0 ? '100%' : '50%';
+        d.addEventListener('pointerdown', function (e) { startDrag(e, h); }); box.appendChild(d);
+      });
+      box.addEventListener('pointerdown', function (e) { if (e.target === box) startDrag(e, 'move'); });
+      wrap.appendChild(box);
+      wrap.addEventListener('pointerdown', function (e) { if (e.target === cv) startDrag(e, 'new'); });
+      var ready = function () { paintBox(); }; if (cv.clientWidth) ready(); else requestAnimationFrame(ready);
+    }
+    var ro = $('#ro'); if (ro) ro.innerHTML = tab === 'crop' ? cropInfo() : '<b>' + W.width + ' × ' + W.height + '</b> px · ' + fmtN(W.width * W.height / 1e6, 1) + ' MP';
+    panel(); if (tab === 'enh') drawEnh();
+  }
+  function panel() {
+    var p = $('#panel'); if (!p) return;
+    if (tab === 'crop') {
+      p.innerHTML = '<div class="h2">' + esc(L('Preset size', 'প্রিসেট সাইজ')) + '</div><div class="presets">' + PRESETS.map(function (x) {
+        var sub = x.mm ? fmtN(x.mm[0], 1) + '×' + fmtN(x.mm[1], 1) + ' ' + L('mm', 'মিমি') : x.sub || '';
+        return '<button class="pr' + (preset === x.k ? ' on' : '') + '" data-p="' + x.k + '"><b>' + esc(lang === 'en' ? x.en : x.bn) + '</b><small>' + esc(sub) + '</small></button>';
+      }).join('') + '</div>' +
+        '<div class="info" style="margin-top:6px">' + esc(L('Drag the box to move, drag the white squares to resize, or touch outside the box to draw a new one.', 'বক্স টেনে সরান, সাদা চৌকো টেনে ছোট-বড় করুন, অথবা বক্সের বাইরে টেনে নতুন বক্স আঁকুন।')) + '</div>' +
+        '<div class="sticky-act"><button class="btn pri" data-a="apply">' + ic('check') + esc(L('Apply crop', 'ক্রপ করুন')) + '</button></div>';
+    } else if (tab === 'enh') { enhPanel(p); }
+    else if (tab === 'up') { upPanel(p); }
+    else if (tab === 'bg') { bgPanel(p); }
+    else {
+      var o = outPx();
+      p.innerHTML = '<div class="grid3" style="grid-template-columns:1fr 1fr 96px;align-items:end"><label class="fld"><span>' + esc(L('Width', 'প্রস্থ')) + '</span><input class="inp" id="ow" inputmode="decimal" value="' + out.w + '"></label>' +
+        '<label class="fld"><span>' + esc(L('Height', 'উচ্চতা')) + '</span><input class="inp" id="oh" inputmode="decimal" value="' + out.h + '"></label>' +
+        '<label class="fld"><span>' + esc(L('Unit', 'একক')) + '</span><select class="inp" id="ou">' + [['px', 'px'], ['mm', L('mm', 'মিমি')], ['cm', L('cm', 'সেমি')], ['in', L('inch', 'ইঞ্চি')]].map(function (u) { return '<option value="' + u[0] + '"' + (out.unit === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') + '</select></label></div>' +
+        '<label class="lockrow"><input type="checkbox" id="olock"' + (out.lock ? ' checked' : '') + '>' + esc(L('Keep proportion', 'অনুপাত ঠিক রাখুন')) + '</label>' +
+        '<div class="sizes">' + [25, 50, 75].map(function (s) { return '<button class="chip sm" data-sc="' + s + '">' + s + '%</button>'; }).join('') + '<button class="chip sm" data-sc="orig">' + esc(L('Original size', 'মূল সাইজ')) + '</button></div>' +
+        '<div class="grid2"><label class="fld"><span>' + esc(L('Resolution (dpi)', 'রেজোলিউশন (dpi)')) + '</span><input class="inp" id="odpi" inputmode="numeric" list="dpis" value="' + out.dpi + '"><datalist id="dpis"><option value="72"><option value="96"><option value="150"><option value="300"><option value="600"></datalist></label>' +
+        '<label class="fld"><span>' + esc(L('Format', 'ফরম্যাট')) + '</span><select class="inp" id="ofmt"><option value="jpeg"' + (out.fmt === 'jpeg' ? ' selected' : '') + '>JPG</option><option value="png"' + (out.fmt === 'png' ? ' selected' : '') + '>PNG</option><option value="webp"' + (out.fmt === 'webp' ? ' selected' : '') + '>WebP</option></select></label></div>' +
+        (out.fmt === 'png' ? '' : '<label class="fld"><span>' + esc(L('Quality', 'কোয়ালিটি')) + ' <i id="qv">' + Math.round(out.q * 100) + '%</i></span><input type="range" id="oq" min="30" max="100" value="' + Math.round(out.q * 100) + '"></label>' +
+          '<label class="fld"><span>' + esc(L('Max file size (KB) — optional', 'সর্বোচ্চ ফাইল সাইজ (KB) — না দিলেও চলবে')) + '</span><input class="inp" id="okb" inputmode="numeric" placeholder="' + esc(L('e.g. 100', 'যেমন ১০০')) + '" value="' + (out.maxkb || '') + '"></label>') +
+        '<div class="pvbox"><img id="pvimg" alt=""></div><div class="info" id="pvinfo">…</div>' +
+        '<div class="sticky-act"><button class="btn pri" data-a="dl">' + ic('dl') + esc(L('Download', 'ডাউনলোড')) + '</button></div>';
+      bindSize(); schedulePreview();
+    }
+  }
+
+  /* ---------- ইনহ্যান্স ---------- */
+  var EPRE = [
+    ['auto', L('Smart auto', 'স্মার্ট অটো'), { auto: 70, bright: 0, contrast: 8, sat: 8, shadows: 10, highs: 10, sharp: 30, denoise: 15 }],
+    ['old', L('Old / faded', 'পুরনো / ফ্যাকাশে'), { auto: 100, bright: 0, contrast: 14, sat: 18, shadows: 20, highs: 0, sharp: 45, denoise: 30 }],
+    ['burn', L('Overexposed', 'ঝলসানো / বেশি আলো'), { auto: 60, bright: -4, contrast: 10, sat: 10, shadows: 25, highs: 65, sharp: 30, denoise: 15 }],
+    ['dark', L('Too dark', 'অন্ধকার'), { auto: 70, bright: 8, contrast: 6, sat: 8, shadows: 65, highs: 10, sharp: 30, denoise: 30 }],
+    ['soft', L('Portrait', 'পোর্ট্রেট'), { auto: 55, bright: 2, contrast: 6, sat: 6, shadows: 15, highs: 15, sharp: 22, denoise: 42 }]
+  ];
+  var ESL = [['auto', L('Auto colour & light', 'অটো রং ও আলো'), 0, 100], ['bright', L('Brightness', 'উজ্জ্বলতা'), -50, 50], ['contrast', L('Contrast', 'কনট্রাস্ট'), -50, 50], ['sat', L('Colour', 'রঙের গাঢ়তা'), -50, 50],
+    ['shadows', L('Lift shadows', 'ছায়া উজ্জ্বল'), 0, 100], ['highs', L('Tame highlights', 'ঝলসানো অংশ কমান'), 0, 100], ['sharp', L('Sharpness', 'ধার (শার্পনেস)'), 0, 100], ['denoise', L('Noise / grain', 'দানা কমান'), 0, 100]];
+  function enhPanel(p) {
+    p.innerHTML = '<div class="h2">' + esc(L('Quick fix', 'দ্রুত ঠিক করুন')) + '</div><div class="fills" style="gap:6px">' + EPRE.map(function (x) { return '<button class="chip" data-ep="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      ESL.map(function (x) { return '<label class="sl"><span>' + esc(x[1]) + '<i id="v_' + x[0] + '">' + enh[x[0]] + '</i></span><input type="range" data-es="' + x[0] + '" min="' + x[2] + '" max="' + x[3] + '" value="' + enh[x[0]] + '"></label>'; }).join('') +
+      '<div class="note">' + esc(L('This improves colour, light, sharpness and noise of the real photo. It cannot invent missing details of a face.', 'এটা আসল ছবির রং, আলো, ধার ও দানা ঠিক করে। ছবিতে নেই এমন মুখের ডিটেইল নতুন করে বানাতে পারে না।')) + '</div>' +
+      '<div class="sticky-act"><button class="btn" id="cmp">' + esc(L('Hold to compare', 'চেপে ধরে মূলটা দেখুন')) + '</button><button class="btn pri" data-a="enh">' + ic('check') + esc(L('Apply', 'প্রয়োগ করুন')) + '</button></div>';
+    p.querySelectorAll('[data-es]').forEach(function (r) { r.oninput = function () { enh[r.dataset.es] = +r.value; $('#v_' + r.dataset.es).textContent = r.value; clearTimeout(enhTimer); enhTimer = setTimeout(drawEnh, 40); }; });
+    var cm = $('#cmp'); var on = function (v) { return function (e) { e.preventDefault(); showOrig = v; drawEnh(); }; };
+    cm.addEventListener('pointerdown', on(true)); cm.addEventListener('pointerup', on(false)); cm.addEventListener('pointerleave', on(false)); cm.addEventListener('pointercancel', on(false));
+  }
+  function drawEnh() {
+    var cv = $('#stwrap canvas'); if (!cv || tab !== 'enh') return;
+    if (!SMALL || SMALL.src !== W) { var f = Math.min(1, 1000 / Math.max(W.width, W.height)), c = mk(Math.max(1, Math.round(W.width * f)), Math.max(1, Math.round(W.height * f))); var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(W, 0, 0, c.width, c.height); SMALL = { src: W, c: c }; }
+    var r = showOrig ? SMALL.c : enhance(SMALL.c, enh); cv.width = r.width; cv.height = r.height; cv.getContext('2d').drawImage(r, 0, 0);
+  }
+  /* ---------- আপস্কেল ---------- */
+  function upPanel(p) {
+    var t = upTarget(), opts = [['x', 2, '×2'], ['x', 3, '×3'], ['x', 4, '×4'], ['k', 2048, '2K'], ['k', 4096, '4K'], ['k', 8192, '8K'], ['k', 16384, '16K']];
+    p.innerHTML = '<div class="h2">' + esc(L('Make it bigger', 'ছবি বড় করুন')) + '</div><div class="upg">' + opts.map(function (o) { return '<button class="pr' + (upT.kind === o[0] && upT.v === o[1] ? ' on' : '') + '" data-up="' + o[0] + ':' + o[1] + '"><b>' + o[2] + '</b></button>'; }).join('') + '</div>' +
+      '<div class="info"><b>' + W.width + ' × ' + W.height + '</b> → <b>' + (t.f > 1.001 ? t.w + ' × ' + t.h : '—') + '</b> px' + (t.f > 1.001 ? ' · ' + fmtN(t.w * t.h / 1e6, 1) + ' MP' : '') + '<br><small>' + esc(upT.kind === 'k' ? L('2K/4K/8K/16K = long side 2048 / 4096 / 8192 / 16384 px', '২K/৪K/৮K/১৬K = লম্বা দিক ২০৪৮ / ৪০৯৬ / ৮১৯২ / ১৬৩৮৪ px') : L('Multiplies width and height', 'প্রস্থ ও উচ্চতা গুণ হবে')) + '</small>' + (t.f <= 1.001 ? '<br><span style="color:var(--err)">' + esc(L('The image is already this big or bigger.', 'ছবি এর মধ্যেই এই মাপ বা এর চেয়ে বড়।')) + '</span>' : (t.w * t.h > 1.2e8 ? '<br><span style="color:var(--err)">' + esc(L('Very large — may fail on a phone. Use a computer for 8K/16K.', 'অনেক বড় — ফোনে নাও হতে পারে। ৮K/১৬K কম্পিউটারে করা ভালো।')) + '</span>' : '')) + '</div>' +
+      '<label class="sl" style="margin-top:12px"><span>' + esc(L('Sharpen after upscaling', 'আপস্কেলের পর ধার')) + '<i id="v_us">' + upSharp + '</i></span><input type="range" id="us" min="0" max="100" value="' + upSharp + '"></label>' +
+      '<div class="note">' + esc(L('High-quality smooth upscaling with edge sharpening. It enlarges what is in the photo; it does not add new real detail.', 'উচ্চমানের মসৃণ বড় করা ও কিনারা শার্প করা। ছবিতে যা আছে সেটাই বড় হয়; নতুন আসল ডিটেইল যোগ হয় না।')) + '</div>' +
+      '<div class="sticky-act"><button class="btn pri" data-a="up"' + (t.f <= 1.001 ? ' disabled' : '') + '>' + ic('up2') + esc(L('Upscale', 'আপস্কেল করুন')) + '</button></div>';
+    $('#us').oninput = function () { upSharp = +this.value; $('#v_us').textContent = this.value; };
+  }
+  /* ---------- ব্যাকগ্রাউন্ড ---------- */
+  function bgPanel(p) {
+    var cols = [['#ffffff', L('White', 'সাদা')], ['#cfe3f7', L('Light blue', 'হালকা নীল')], ['#e5e7eb', L('Grey', 'ধূসর')], ['#fde2e4', L('Pink', 'গোলাপি')]];
+    p.innerHTML = '<div class="h2">' + esc(L('Remove background', 'ব্যাকগ্রাউন্ড মুছুন')) + '</div>' +
+      '<button class="btn pri block" data-a="ai">' + ic('wand') + esc(L('Auto detect & remove (AI)', 'অটো ডিটেক্ট করে মুছুন (এআই)')) + '</button>' +
+      '<div class="note">' + esc(L('Best for people, objects, hair. Needs internet the first time to load the model (~40 MB), then it runs on your device.', 'মানুষ, জিনিস, চুলের জন্য সেরা। প্রথমবার মডেল নামাতে ইন্টারনেট লাগে (~৪০ MB), এরপর আপনার ডিভাইসেই চলে।')) + '</div>' +
+      '<button class="btn block" data-a="plain">' + ic('bg') + esc(L('Plain-colour background (offline)', 'সাধারণ রঙের ব্যাকগ্রাউন্ড (অফলাইন)')) + '</button>' +
+      '<label class="sl" style="margin-top:10px"><span>' + esc(L('Tolerance', 'সহনশীলতা')) + '<i id="v_tol">' + tol + '</i></span><input type="range" id="tol" min="3" max="80" value="' + tol + '"></label>' +
+      '<div class="note">' + esc(L('For a wall or sheet of one colour. Raise the tolerance if some background is left; lower it if the person is being cut.', 'এক রঙের দেয়াল বা কাপড়ের জন্য। ব্যাকগ্রাউন্ড থেকে গেলে মান বাড়ান; মানুষের অংশ কাটলে কমান।')) + '</div>' +
+      '<div class="h2" style="margin-top:14px">' + esc(L('New background colour', 'নতুন ব্যাকগ্রাউন্ডের রং')) + '</div><div class="fills">' +
+      cols.map(function (c) { return '<button class="sw" data-fc="' + c[0] + '" style="background:' + c[0] + '" title="' + esc(c[1]) + '"></button>'; }).join('') +
+      '<input type="color" class="sw" id="fcc" value="' + fillCol + '" title="' + esc(L('Custom colour', 'নিজের পছন্দের রং')) + '"><button class="btn sm" data-fc="custom">' + esc(L('Use this colour', 'এই রং দিন')) + '</button></div>' +
+      '<div class="note">' + esc(L('Transparent areas stay transparent in PNG. JPG always gets a white background unless you fill a colour here.', 'PNG-তে স্বচ্ছ অংশ স্বচ্ছই থাকে। JPG-তে এখানে রং না দিলে সাদা হয়।')) + '</div>';
+    $('#tol').oninput = function () { tol = +this.value; $('#v_tol').textContent = this.value; };
+    $('#fcc').oninput = function () { fillCol = this.value; };
+  }
+  function bindSize() {
+    var w = $('#ow'), h = $('#oh');
+    function upd(from) {
+      var vw = num(w.value), vh = num(h.value);
+      if (from === 'w') { out.w = vw; if (out.lock && vw) { out.h = vw / aspectOut(); h.value = out.h = round(out.h); } }
+      else { out.h = vh; if (out.lock && vh) { out.w = vh * aspectOut(); w.value = out.w = round(out.w); } }
+      lastBlob = null; schedulePreview();
+    }
+    function round(v) { var d = out.unit === 'px' ? 0 : out.unit === 'in' ? 3 : 2; return +v.toFixed(d); }
+    function aspectOut() { var p = pByK(preset); return p.mm && out.lock ? p.mm[0] / p.mm[1] : aspect(); }
+    w.oninput = function () { upd('w'); }; h.oninput = function () { upd('h'); };
+    $('#ou').onchange = function () { changeUnit(this.value); };
+    $('#olock').onchange = function () { out.lock = this.checked; if (out.lock) { out.h = round(out.w / aspect()); h.value = out.h; schedulePreview(); } };
+    $('#odpi').oninput = function () { var d = Math.round(num(this.value)); if (d >= 30 && d <= 2400) { var px = out.unit === 'px' ? null : outPx(); out.dpi = d; if (px) { /* মাপ (মিমি/ইঞ্চি) একই থাকবে, পিক্সেল বদলাবে */ } lastBlob = null; schedulePreview(); } };
+    $('#ofmt').onchange = function () { out.fmt = this.value; lastBlob = null; panel(); };
+    var q = $('#oq'); if (q) q.oninput = function () { out.q = this.value / 100; $('#qv').textContent = this.value + '%'; lastBlob = null; schedulePreview(); };
+    var kb = $('#okb'); if (kb) kb.oninput = function () { out.maxkb = Math.max(0, Math.round(num(this.value))); lastBlob = null; schedulePreview(); };
+    document.querySelectorAll('[data-sc]').forEach(function (b) {
+      b.onclick = function () {
+        var s = b.getAttribute('data-sc'), px = s === 'orig' ? { w: W.width, h: W.height } : { w: W.width * s / 100, h: W.height * s / 100 };
+        out.w = fromPx(px.w, out.unit); out.h = fromPx(px.h, out.unit); roundOut(); w.value = out.w; h.value = out.h; lastBlob = null; schedulePreview();
+      };
+    });
+  }
+
+  /* ================= ক্লিক হ্যান্ডলার ================= */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-t],[data-p],[data-a],[data-ep],[data-up],[data-fc]'); if (!t || !W) return;
+    if (t.dataset.t) { tab = t.dataset.t; render(); }
+    else if (t.dataset.ep) { var pr = EPRE.filter(function (x) { return x[0] === t.dataset.ep; })[0]; for (var kk in pr[2]) enh[kk] = pr[2][kk]; panel(); drawEnh(); }
+    else if (t.dataset.up) { var u = t.dataset.up.split(':'); upT = { kind: u[0], v: +u[1] }; panel(); }
+    else if (t.dataset.fc) fillBg(t.dataset.fc === 'custom' ? fillCol : t.dataset.fc)
+    else if (t.dataset.p) choosePreset(t.dataset.p);
+    else {
+      var a = t.dataset.a;
+      if (a === 'apply') applyCrop(); else if (a === 'undo') doUndo(); else if (a === 'reset') doReset(); else if (a === 'dl') download(); else if (a === 'enh') doEnhance(); else if (a === 'up') doUpscale(); else if (a === 'ai') doAiBg(); else if (a === 'plain') doPlainBg(); else transform(a);
+    }
+  });
+  window.addEventListener('resize', function () { if (tab === 'crop') paintBox(); });
+  render();
+})();
+</script>
+</body>
+</html>
