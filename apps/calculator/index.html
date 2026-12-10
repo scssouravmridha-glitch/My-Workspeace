@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<!-- =====================================================================
+  My Workspace — Calculator / ক্যালকুলেটর
+  সাধারণ + সায়েন্টিফিক · প্রোগ্রামার · কনভার্টার (কাঠা, শতক, ভরি সহ) · গ্রাফ · হিসাব (শতাংশ, ডিসকাউন্ট, EMI, সুদ) · তারিখ ও নির্মাণ হিসাব
+  একটাই ফাইল, ইন্টারনেট/সার্ভার লাগে না — ইনস্টল করলে অফলাইনে চলে।
+  ভাষা, থিম ও রং My Workspace এর সেটিং থেকে আসে (localStorage: mw_*)।
+====================================================================== -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e5007d">
+<title>Calculator · My Workspace</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="../../assets/img/favicon.png">
+<link rel="apple-touch-icon" href="../../assets/img/icon-192.png">
+<link rel="stylesheet" href="../../assets/css/app.css?v=1.3.2">
+<style>
+#side{display:none!important}
+body.app{display:block!important;height:100vh;height:100dvh;overflow:hidden}
+#mainCol{height:100vh;height:100dvh;min-height:0}
+#view{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+body[data-tab=calc] .pad{height:100%;display:flex;flex-direction:column;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+body[data-tab=calc] #tb{flex:1;min-height:0;display:flex;flex-direction:column}
+body[data-tab=calc] .cw{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+body[data-tab=calc] .keys.main{flex:2.2;min-height:0;grid-auto-rows:1fr}
+body[data-tab=calc] .keys.sci{flex:1.3;min-height:0;grid-auto-rows:1fr;margin-bottom:0}
+body[data-tab=calc] .k{min-height:0;height:100%}
+body[data-tab=calc] .disp{margin-bottom:0;flex:none}
+body[data-tab=calc] .disp .ex{min-height:34px;max-height:70px;overflow:auto;font-size:clamp(1.1rem,3.2vh,1.6rem)}
+body[data-tab=calc] .disp .rs{font-size:2.5rem}
+@media (min-width:820px){body[data-tab=calc] .cw.sciOn{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:10px}body[data-tab=calc] .cw.sciOn .disp{grid-column:1/-1}}
+@media (max-height:640px){.disp .meta{min-height:18px}.disp .hist{min-height:14px}.disp .rs{min-height:40px}}
+.tbrand{display:flex!important}
+.pad{max-width:980px}
+.tabs6{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:3px;margin-bottom:12px}
+.tabs6 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 1px;border-radius:11px;font-weight:600;font-size:.66rem;color:var(--ink2);line-height:1.15;text-align:center}
+.tabs6 button .ic{width:19px;height:19px}
+.tabs6 button.on{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card{margin-bottom:12px}
+.disp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px 10px;margin-bottom:10px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.disp .meta{display:flex;gap:6px;align-items:center;font-size:.72rem;font-weight:700;color:var(--muted);min-height:22px}
+.disp .meta .tg{padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.disp .meta .tg.on{background:var(--acc-soft);color:var(--acc);border-color:transparent}
+.disp .hist{font-size:.82rem;color:var(--muted);text-align:right;min-height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.disp .ex{font-size:1.5rem;text-align:right;min-height:40px;line-height:1.3;word-break:break-all;font-variant-numeric:tabular-nums;color:var(--ink2);overflow-wrap:anywhere}
+.disp .rs{font-size:2.5rem;font-weight:800;text-align:right;min-height:52px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow:hidden;white-space:nowrap}
+.disp .rs.err{color:var(--err);font-size:1.5rem}
+.disp .acts{position:absolute;left:10px;bottom:8px;display:flex;gap:4px}
+.mini{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink2)}
+.keys{display:grid;gap:7px}
+.k{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:1.12rem;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .06s,background .12s;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.k:active{transform:scale(.94);background:var(--hover)}
+.k.op{background:var(--acc-soft);color:var(--acc);border-color:transparent;font-size:1.25rem}
+.k.fn{background:var(--soft);font-size:.92rem;color:var(--ink2)}
+.k.fn.on{background:var(--acc);color:#fff}
+.k.eq{background:var(--acc);color:#fff;border-color:transparent;font-size:1.4rem;box-shadow:0 4px 14px var(--acc-soft)}
+.k.ac{color:var(--err)}
+.k.dim{opacity:.35;pointer-events:none}
+.sci{grid-template-columns:repeat(5,1fr);margin-bottom:7px}
+.sci .k{min-height:42px;font-size:.88rem}
+.main{grid-template-columns:repeat(4,1fr)}
+.cw{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:820px){.cw.sciOn{grid-template-columns:1fr 1fr;align-items:start}.cw.sciOn .disp{grid-column:1/-1}.cw.sciOn .sci{margin-bottom:0}}
+.hsheet{max-height:50vh;overflow:auto}
+.hrow{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-variant-numeric:tabular-nums}
+.hrow small{color:var(--muted);display:block;font-size:.8rem}.hrow b{font-size:1.05rem;white-space:nowrap}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.res{margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--acc-soft);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.6}
+.res small{display:block;font-weight:500;color:var(--ink2)}
+.h3{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+.bases{display:grid;gap:4px;margin-bottom:10px}
+.bases button{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-variant-numeric:tabular-nums;font-size:.95rem}
+.bases button.on{border-color:var(--acc);background:var(--acc-soft)}.bases b{color:var(--muted);font-size:.8rem}
+.pk{grid-template-columns:repeat(5,1fr)}
+.pk .k{min-height:46px;font-size:1rem}
+.uall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.uall div{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:.84rem;font-variant-numeric:tabular-nums}.uall div b{display:block;font-size:.95rem}.uall div span{color:var(--muted);font-size:.75rem}
+.gwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);touch-action:none}
+.gwrap canvas{display:block;width:100%;height:min(56vh,420px);touch-action:none}
+.gin{display:flex;align-items:center;gap:8px;margin-bottom:6px}.gin span{white-space:nowrap}.gin i{width:12px;height:12px;border-radius:50%;flex:none}.gin .inp{min-height:40px;font-size:15px}
+.gz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}.gz button{width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:1.2rem;font-weight:700}
+.seg2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.cat{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:.84rem;font-weight:600;color:var(--ink2)}.cat.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.swp{align-self:end;height:44px;width:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body class="app">
+<aside id="side"></aside>
+<div id="mainCol">
+  <header id="top"><div class="tin">
+    <a class="ibtn" href="../../" id="tBack"></a>
+    <a class="tbrand" href="../../" id="tBrand"></a>
+    <div class="ttl"><b id="tTitle"></b><small id="tSub"></small></div>
+    <button class="ibtn" id="tFs" title="Full screen"></button><button class="ibtn" id="tSet"></button>
+  </div></header>
+  <main id="view"><div class="pad" id="root"></div></main>
+</div>
+<div id="toasts"></div>
+<div class="sheet-wrap" id="sw" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+(function () {
+  'use strict';
+  /* ================= My Workspace এর সেটিং ================= */
+  function lsGet(k, d) { try { var v = localStorage.getItem('mw_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem('mw_' + k, JSON.stringify(v)); } catch (e) { } }
+  var lang = lsGet('lang', null) === 'en' ? 'en' : 'bn';
+  var sys = (lsGet('cache_settings', {}) || {}).system || {};
+  var L = function (en, bn) { return lang === 'en' ? en : (bn == null ? en : bn); };
+  function shade(hex, p) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, t = p < 0 ? 0 : 255, q = Math.abs(p); r = Math.round((t - r) * q + r); g = Math.round((t - g) * q + g); b = Math.round((t - b) * q + b); return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); }
+  function hexA(hex, a) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  (function () {
+    var pref = lsGet('theme', null) || sys.theme || 'auto';
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var R = document.documentElement, acc = lsGet('accent', null) || sys.accent || '#e5007d';
+    R.dataset.theme = dark ? 'dark' : 'light';
+    R.style.setProperty('--acc', acc); R.style.setProperty('--acc-d', shade(acc, -0.15)); R.style.setProperty('--acc-soft', hexA(acc, dark ? 0.18 : 0.1));
+    R.style.setProperty('--fs', String(lsGet('fontScale', null) || sys.fontScale || 1));
+    R.dataset.density = lsGet('density', null) || sys.density || 'comfortable'; R.lang = lang;
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = acc;
+  })();
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var IC = {
+    back: '<path d="M15 18l-6-6 6-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    calc: '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>', code: '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>', swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', chart: '<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>', money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>', tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    fs: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>', hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'
+  };
+  var ic = function (n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
+  function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toasts').appendChild(t); requestAnimationFrame(function () { t.classList.add('in'); }); setTimeout(function () { t.remove(); }, 1800); }
+
+  /* ================= সেটিং (এই অ্যাপের) ================= */
+  var S = lsGet('calc', null) || {};
+  S.angle = S.angle || 'deg'; S.group = S.group || (lang === 'bn' ? 'lakh' : 'intl'); S.bn = !!S.bn; S.hist = S.hist || []; S.mem = S.mem || 0; S.dec = S.dec == null ? 10 : S.dec;
+  var save = function () { lsSet('calc', S); };
+  var BN = '০১২৩৪৫৬৭৮৯';
+  var toEn = function (s) { return String(s).replace(/[০-৯]/g, function (d) { return BN.indexOf(d); }); };
+  var toBn = function (s) { return String(s).replace(/[0-9]/g, function (d) { return BN[d]; }); };
+  function grp(intStr) {
+    if (S.group === 'none') return intStr;
+    if (S.group === 'lakh') { if (intStr.length <= 3) return intStr; var last = intStr.slice(-3), rest = intStr.slice(0, -3); return rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last; }
+    return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmt(v, noGroup) {
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    var r = parseFloat(v.toPrecision(S.dec + 2)), s;
+    if (r !== 0 && (Math.abs(r) >= 1e15 || Math.abs(r) < 1e-7)) { s = r.toExponential(Math.min(S.dec, 11)).replace(/\.?0+e/, 'e').replace('e+', '×10^').replace('e', '×10^'); }
+    else {
+      s = String(r); if (/e/.test(s)) s = r.toFixed(12).replace(/\.?0+$/, '');
+      var neg = s[0] === '-'; if (neg) s = s.slice(1); var p = s.split('.'); if (!noGroup) p[0] = grp(p[0]); s = (neg ? '-' : '') + p.join('.');
+    }
+    return S.bn ? toBn(s) : s;
+  }
+  function F(v, d) { if (!isFinite(v)) return '—'; var s = (+v.toFixed(d == null ? 2 : d)).toString(), neg = s[0] === '-'; if (neg) s = s.slice(1); var p = s.split('.'); p[0] = grp(p[0]); s = (neg ? '-' : '') + p.join('.'); return S.bn ? toBn(s) : s; }
+  var N = function (v) { var x = parseFloat(toEn(String(v)).replace(/,/g, '')); return isFinite(x) ? x : 0; };
+
+  /* ================= এক্সপ্রেশন ইঞ্জিন (eval ছাড়া) ================= */
+  var PI = Math.PI, ANG = { deg: PI / 180, rad: 1, grad: PI / 200 };
+  function gamma(z) { if (z < .5) return PI / (Math.sin(PI * z) * gamma(1 - z)); z -= 1; var g = 7, c = [.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7], x = c[0]; for (var i = 1; i < g + 2; i++) x += c[i] / (z + i); var t = z + g + .5; return Math.sqrt(2 * PI) * Math.pow(t, z + .5) * Math.exp(-t) * x; }
+  function fact(n) { if (n < 0) return NaN; if (n === Math.floor(n)) { if (n > 170) return Infinity; var r = 1; for (var i = 2; i <= n; i++) r *= i; return r; } return gamma(n + 1); }
+  function clean(x) { return Math.abs(x) < 1e-14 ? 0 : x; }
+  var FN = {
+    sin: function (x) { var d = S.angle === 'deg' ? x % 360 : 0; return clean(Math.sin(x * ANG[S.angle])); },
+    cos: function (x) { return clean(Math.cos(x * ANG[S.angle])); },
+    tan: function (x) { if (S.angle === 'deg' && Math.abs(x % 180) === 90) return NaN; return clean(Math.tan(x * ANG[S.angle])); },
+    asin: function (x) { return Math.asin(x) / ANG[S.angle]; }, acos: function (x) { return Math.acos(x) / ANG[S.angle]; }, atan: function (x) { return Math.atan(x) / ANG[S.angle]; },
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
+    ln: Math.log, log: Math.log10, log2: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp, fact: fact, floor: Math.floor, ceil: Math.ceil, round: Math.round,
+    rand: function () { return Math.random(); }, sq: function (x) { return x * x; },
+    nthroot: function (x, n) { return n % 2 === 1 && x < 0 ? -Math.pow(-x, 1 / n) : Math.pow(x, 1 / n); },
+    nCr: function (n, r) { if (r < 0 || r > n || n !== Math.floor(n) || r !== Math.floor(r)) return NaN; r = Math.min(r, n - r); var v = 1; for (var i = 1; i <= r; i++) v = v * (n - r + i) / i; return Math.round(v); },
+    nPr: function (n, r) { if (r < 0 || r > n || n !== Math.floor(n) || r !== Math.floor(r)) return NaN; var v = 1; for (var i = 0; i < r; i++) v *= (n - i); return v; },
+    gcd: function (a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }, lcm: function (a, b) { return Math.abs(a * b) / FN.gcd(a, b); },
+    max: Math.max, min: Math.min, pow: Math.pow, mod: function (a, b) { return a - b * Math.floor(a / b); }
+  };
+  var CONST = { pi: PI, e: Math.E, phi: (1 + Math.sqrt(5)) / 2, c: 299792458, g: 9.80665, G: 6.6743e-11, h: 6.62607015e-34, NA: 6.02214076e23, kB: 1.380649e-23, R: 8.314462618, q: 1.602176634e-19 };
+  function tokenize(src) {
+    var s = toEn(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/π/g, ' pi ').replace(/√/g, ' sqrt').replace(/∛/g, ' cbrt').replace(/\s+/g, ' ');
+    var re = /\s*(\d+\.?\d*(?:E[+-]?\d+)?|\.\d+(?:E[+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|[-+*\/^!%(),])/y, t = [], m, i = 0;
+    s = s.trim();
+    while (i < s.length) { re.lastIndex = i; m = re.exec(s); if (!m) throw new Error('syntax'); t.push(m[1]); i = re.lastIndex; while (s[i] === ' ') i++; }
+    return t;
+  }
+  function compile(src) {
+    var T = tokenize(src), p = 0, pctFlag = false;
+    function peek() { return T[p]; }
+    function isNum(t) { return t != null && /^[\d.]/.test(t); }
+    function isId(t) { return t != null && /^[A-Za-z_]/.test(t); }
+    function expr() {
+      var l = term(), lp;
+      while (peek() === '+' || peek() === '-') {
+        var op = T[p++], r = term(), rp = pctFlag, a = l, b = r;
+        if (rp) { l = op === '+' ? (function (a, b) { return function (v) { return a(v) * (1 + b(v)); }; })(a, b) : (function (a, b) { return function (v) { return a(v) * (1 - b(v)); }; })(a, b); }
+        else l = op === '+' ? (function (a, b) { return function (v) { return a(v) + b(v); }; })(a, b) : (function (a, b) { return function (v) { return a(v) - b(v); }; })(a, b);
+        pctFlag = false;
+      }
+      return l;
+    }
+    function term() {
+      pctFlag = false; var l = unary(), pf = pctFlag;
+      for (;;) {
+        var t = peek();
+        if (t === '*' || t === '/') { p++; var r = unary(), a = l; l = t === '*' ? (function (a, r) { return function (v) { return a(v) * r(v); }; })(a, r) : (function (a, r) { return function (v) { return a(v) / r(v); }; })(a, r); pf = false; }
+        else if (t === 'mod') { p++; var r2 = unary(), a2 = l; l = function (v) { return FN.mod(a2(v), r2(v)); }; pf = false; }
+        else if (t === '(' || isNum(t) || (isId(t) && t !== 'mod')) { var r3 = unary(), a3 = l; l = (function (a, r) { return function (v) { return a(v) * r(v); }; })(a3, r3); pf = false; }
+        else break;
+      }
+      pctFlag = pf; return l;
+    }
+    function unary() {
+      if (peek() === '-') { p++; var u = unary(); return function (v) { return -u(v); }; }
+      if (peek() === '+') { p++; return unary(); }
+      return power();
+    }
+    function power() {
+      var b = postfix();
+      if (peek() === '^') { p++; var e = unary(); pctFlag = false; return function (v) { return Math.pow(b(v), e(v)); }; }
+      return b;
+    }
+    function postfix() {
+      var v = primary(), pc = false;
+      for (;;) {
+        if (peek() === '!') { p++; var a = v; v = (function (a) { return function (x) { return fact(a(x)); }; })(a); pc = false; }
+        else if (peek() === '%') { p++; var b = v; v = (function (b) { return function (x) { return b(x) / 100; }; })(b); pc = true; }
+        else break;
+      }
+      pctFlag = pc; return v;
+    }
+    function primary() {
+      var t = T[p++];
+      if (t == null) throw new Error('end');
+      if (isNum(t)) return (function (n) { return function () { return n; }; })(parseFloat(t));
+      if (t === '(') { var e = expr(); if (peek() === ')') p++; return e; }
+      if (isId(t)) {
+        if (t === 'Ans') return function (v) { return v && v.ans != null ? v.ans : 0; };
+        if (t === 'M') return function () { return S.mem; };
+        if (t === 'x' || t === 'y' || t === 't') return (function (k) { return function (v) { return v[k]; }; })(t);
+        if (FN[t]) {
+          var args = [];
+          if (peek() === '(') { p++; if (peek() !== ')') { args.push(expr()); while (peek() === ',') { p++; args.push(expr()); } } if (peek() === ')') p++; }
+          else args.push(unary());
+          var f = FN[t]; return function (v) { var a = []; for (var i = 0; i < args.length; i++) a.push(args[i](v)); return f.apply(null, a); };
+        }
+        if (CONST[t] != null) return (function (c) { return function () { return c; }; })(CONST[t]);
+        throw new Error('name ' + t);
+      }
+      throw new Error('token ' + t);
+    }
+    var root = expr(); if (p < T.length) throw new Error('extra');
+    return root;
+  }
+  function evalStr(src, vars) { try { var v = compile(src)(vars || {}); return typeof v === 'number' ? v : NaN; } catch (e) { return NaN; } }
+  function frac(x) {
+    if (!isFinite(x) || Number.isInteger(x)) return null; var neg = x < 0; x = Math.abs(x); var h1 = 1, h0 = 0, k1 = 0, k0 = 1, b = x;
+    for (var i = 0; i < 20; i++) { var a = Math.floor(b), h2 = a * h1 + h0, k2 = a * k1 + k0; h0 = h1; h1 = h2; k0 = k1; k1 = k2; if (k1 > 100000) return null; if (Math.abs(x - h1 / k1) < 1e-10 * Math.max(1, x)) break; b = 1 / (b - a); if (!isFinite(b)) break; }
+    if (Math.abs(x - h1 / k1) > 1e-9 * Math.max(1, x) || k1 === 1) return null; return (neg ? '-' : '') + h1 + '/' + k1;
+  }
+
+  /* ================= অবস্থা ================= */
+  var tab = lsGet('calc_tab', 'calc'); if (['calc', 'prog', 'conv', 'graph', 'money', 'tools'].indexOf(tab) < 0) tab = 'calc';
+  var ex = '', ans = 0, justEq = false, afterEq = false, shift = false, sciOn = lsGet('calc_sci', true), showFrac = false, lastHist = '';
+
+  /* ================= শেল ================= */
+  $('#tBack').innerHTML = ic('back'); $('#tBrand').innerHTML = '<img class="brand-img" src="../../assets/img/icon-192.png" width="34" height="34" alt="">';
+  $('#tSet').innerHTML = ic('gear'); $('#tTitle').textContent = L('Calculator', 'ক্যালকুলেটর'); document.title = L('Calculator', 'ক্যালকুলেটর') + ' · My Workspace';
+  $('#tSet').onclick = settings;
+  $('#tFs').innerHTML = ic('fs');
+  $('#tFs').onclick = function () { var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }); else toast(L('Install the app (Add to Home screen) for full screen', 'ফুল স্ক্রিনের জন্য অ্যাপটা হোম স্ক্রিনে যোগ (ইনস্টল) করুন')); } catch (e) { } };
+  function sheet(html) { var w = $('#sw'); $('#sheet').innerHTML = html; w.hidden = false; w.classList.add('on'); requestAnimationFrame(function () { w.classList.add('in'); }); w.onclick = function (e) { if (e.target === w) closeSheet(); }; }
+  function closeSheet() { var w = $('#sw'); w.hidden = true; w.classList.remove('on', 'in'); }
+  function sHead(t) { return '<div class="sh-head"><b>' + esc(t) + '</b><button class="ibtn sm" id="shx">✕</button></div>'; }
+  function settings() {
+    var seg = function (id, arr, cur) { return '<div class="seg" id="' + id + '" style="width:100%">' + arr.map(function (a) { return '<button data-v="' + a[0] + '" class="' + (cur === a[0] ? 'on' : '') + '" style="flex:1">' + esc(a[1]) + '</button>'; }).join('') + '</div>'; };
+    sheet(sHead(L('Settings', 'সেটিংস')) + '<div class="sh-body"><label class="fld"><span>' + esc(L('Angle unit', 'কোণের একক')) + '</span>' + seg('sa', [['deg', L('Degree', 'ডিগ্রি')], ['rad', L('Radian', 'রেডিয়ান')], ['grad', L('Gradian', 'গ্রেডিয়ান')]], S.angle) + '</label>' +
+      '<label class="fld"><span>' + esc(L('Digit grouping', 'কমা বসানো')) + '</span>' + seg('sg', [['lakh', '12,34,567'], ['intl', '1,234,567'], ['none', L('None', 'নেই')]], S.group) + '</label>' +
+      '<label class="fld"><span>' + esc(L('Digits', 'সংখ্যার ধরন')) + '</span>' + seg('sd', [['en', '1 2 3'], ['bn', '১ ২ ৩']], S.bn ? 'bn' : 'en') + '</label>' +
+      '<label class="fld"><span>' + esc(L('Decimal precision', 'দশমিকের পর সর্বোচ্চ ঘর')) + '</span>' + seg('sp', [['6', '6'], ['10', '10'], ['12', '12']], String(S.dec)) + '</label></div>');
+    $('#shx').onclick = closeSheet;
+    var bind = function (id, fn) { $$('#' + id + ' button').forEach(function (b) { b.onclick = function () { fn(b.dataset.v); $$('#' + id + ' button').forEach(function (x) { x.classList.toggle('on', x === b); }); save(); render(); }; }); };
+    bind('sa', function (v) { S.angle = v; }); bind('sg', function (v) { S.group = v; }); bind('sd', function (v) { S.bn = v === 'bn'; }); bind('sp', function (v) { S.dec = +v; });
+  }
+
+  /* ================= ট্যাব ================= */
+  var TABS = [['calc', 'calc', L('Calculator', 'ক্যালকুলেটর')], ['prog', 'code', L('Programmer', 'প্রোগ্রামার')], ['conv', 'swap', L('Convert', 'কনভার্টার')], ['graph', 'chart', L('Graph', 'গ্রাফ')], ['money', 'money', L('Finance', 'হিসাব')], ['tools', 'tool', L('Tools', 'টুলস')]];
+  function render() {
+    $('#tSub').textContent = ''; document.body.dataset.tab = tab;
+    $('#root').innerHTML = '<div class="tabs6">' + TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + ic(t[1]) + '<span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div><div id="tb"></div>';
+    ({ calc: rCalc, prog: rProg, conv: rConv, graph: rGraph, money: rMoney, tools: rTools })[tab]();
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; lsSet('calc_tab', tab); render(); } });
+
+  /* ================= ১) ক্যালকুলেটর ================= */
+  var SCI = [
+    ['2nd', '2nd', 'sh'], ['DEG', 'ang', 'ang'], ['π', 'π'], ['e', 'e'], ['Ans', 'Ans'],
+    ['sin', 'sin(', 'sin⁻¹', 'asin('], ['cos', 'cos(', 'cos⁻¹', 'acos('], ['tan', 'tan(', 'tan⁻¹', 'atan('], ['ln', 'ln(', 'eˣ', 'exp('], ['log', 'log(', '10ˣ', '10^'],
+    ['x²', '^2'], ['x³', '^3'], ['xʸ', '^'], ['√', '√(', 'ʸ√x', 'nthroot('], ['∛', '∛('],
+    ['n!', '!'], ['1/x', '1÷('], ['|x|', 'abs('], ['nCr', 'nCr(', 'gcd', 'gcd('], ['nPr', 'nPr(', 'lcm', 'lcm(']
+  ];
+  function rCalc() {
+    var sciH = SCI.map(function (k) {
+      var lab = k[0], ins = k[1], cls = 'k fn';
+      if (shift && k[2] && k[2] !== 'sh' && k[2] !== 'ang') { lab = k[2]; ins = k[3]; }
+      if (k[2] === 'sh') cls += shift ? ' on' : '';
+      if (k[2] === 'ang') lab = S.angle.toUpperCase();
+      return '<button class="' + cls + '" data-ck="' + esc(ins) + '">' + esc(lab) + '</button>';
+    }).join('');
+    var mainK = [['AC', 'AC', 'ac'], ['⌫', 'BK', 'fn'], ['(', '(', 'fn'], [')', ')', 'fn'], ['7'], ['8'], ['9'], ['÷', '÷', 'op'], ['4'], ['5'], ['6'], ['×', '×', 'op'], ['1'], ['2'], ['3'], ['−', '−', 'op'], ['0'], ['.'], ['%', '%', 'fn'], ['+', '+', 'op']];
+    $('#tb').innerHTML = '<div class="cw' + (sciOn ? ' sciOn' : '') + '"><div class="disp"><div class="meta"><span class="tg' + (S.angle ? ' on' : '') + '">' + S.angle.toUpperCase() + '</span><span class="tg" id="mrk" style="' + (S.mem ? '' : 'display:none') + '">M</span><span style="flex:1"></span>' +
+      '<button class="mini" data-ck="HIST">' + esc(L('History', 'হিস্ট্রি')) + '</button><button class="mini" data-ck="SCI">' + (sciOn ? esc(L('Basic', 'সাধারণ')) : esc(L('Scientific', 'সায়েন্টিফিক'))) + '</button></div>' +
+      '<div class="hist" id="dh"></div><div class="ex" id="dx"></div><div class="rs" id="dr">0</div>' +
+      '<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap"><button class="mini" data-ck="M+">M+</button><button class="mini" data-ck="M-">M−</button><button class="mini" data-ck="MR">MR</button><button class="mini" data-ck="MC">MC</button><span style="flex:1"></span><button class="mini" data-ck="FRAC">a/b</button><button class="mini" data-ck="COPY">' + esc(L('Copy', 'কপি')) + '</button></div></div>' +
+      (sciOn ? '<div class="keys sci">' + sciH + '</div>' : '') +
+      '<div class="keys main">' + mainK.map(function (k) { return '<button class="k ' + (k[2] || '') + '" data-ck="' + esc(k[1] || k[0]) + '">' + esc(k[0]) + '</button>'; }).join('') + '<button class="k eq" data-ck="=" style="grid-column:1/-1">=</button></div></div>';
+    paint();
+  }
+  function paint() {
+    var dx = $('#dx'), dr = $('#dr'), dh = $('#dh'); if (!dx) return;
+    var shown = ex.replace(/\*/g, '×'); dx.textContent = S.bn ? toBn(shown) : shown; dh.textContent = lastHist;
+    var rs = '', err = false;
+    if (ex) { var v = evalStr(ex, { ans: ans }); if (isFinite(v)) { rs = fmt(v); if (showFrac) { var f = frac(v); if (f) rs = f; } } else if (justEq) { rs = L('Error', 'ত্রুটি'); err = true; } else rs = ''; } else rs = fmt(ans);
+    dr.textContent = rs; dr.classList.toggle('err', err);
+    var size = 2.5; dr.style.fontSize = size + 'rem'; while (dr.scrollWidth > dr.clientWidth && size > 1) { size -= .1; dr.style.fontSize = size + 'rem'; }
+    var mk = $('#mrk'); if (mk) mk.style.display = S.mem ? '' : 'none';
+  }
+  function ins(s) {
+    if (justEq) { justEq = false; ex = ''; }
+    if (afterEq) { afterEq = false; ex = /^[+\-×÷−^%!]/.test(s) ? 'Ans' : ''; }
+    var last = ex.slice(-1);
+    if (/^[+\-×÷−]$/.test(s) && /[+\-×÷−]$/.test(last) && ex.length > 1) ex = ex.slice(0, -1);
+    if (s === '.' ) { var m = ex.match(/[\d.]*$/)[0]; if (m.indexOf('.') >= 0) return; }
+    ex += s; paint();
+  }
+  function equals() {
+    if (!ex) return; var v = evalStr(ex, { ans: ans });
+    if (!isFinite(v)) { justEq = true; paint(); return; }
+    var r = fmt(v, true), shown = ex.replace(/\*/g, '×');
+    S.hist.unshift({ e: shown, r: r, v: v }); S.hist = S.hist.slice(0, 60); save();
+    lastHist = shown + ' ='; ans = v; ex = ''; justEq = false; afterEq = true; paint();
+  }
+  function calcKey(k) {
+    if (k === 'AC') { ex = ''; lastHist = ''; justEq = false; afterEq = false; ans = 0; paint(); }
+    else if (k === 'BK') { if (afterEq) { afterEq = false; } justEq = false; ex = ex.replace(/(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|ln|log|exp|sqrt|√|∛|cbrt|abs|nCr|nPr|gcd|lcm|nthroot|Ans)\($|(Ans)$|.$/, ''); paint(); }
+    else if (k === '=') equals();
+    else if (k === '2nd') { shift = !shift; rCalc(); }
+    else if (k === 'ang') { S.angle = S.angle === 'deg' ? 'rad' : S.angle === 'rad' ? 'grad' : 'deg'; save(); rCalc(); }
+    else if (k === 'SCI') { sciOn = !sciOn; lsSet('calc_sci', sciOn); rCalc(); }
+    else if (k === 'HIST') histSheet();
+    else if (k === 'FRAC') { showFrac = !showFrac; paint(); }
+    else if (k === 'COPY') { var t = $('#dr').textContent; try { navigator.clipboard.writeText(toEn(t).replace(/,/g, '')); toast(L('Copied', 'কপি হয়েছে')); } catch (e) { } }
+    else if (k === 'M+' || k === 'M-') { var cur = ex ? evalStr(ex, { ans: ans }) : ans; if (isFinite(cur)) { S.mem += k === 'M+' ? cur : -cur; save(); paint(); toast('M = ' + fmt(S.mem)); } }
+    else if (k === 'MR') ins(S.mem < 0 ? '(' + S.mem + ')' : String(S.mem));
+    else if (k === 'MC') { S.mem = 0; save(); paint(); }
+    else if (k === 'π' || k === 'e' || k === 'Ans') { if (afterEq) { ex = ''; afterEq = false; } if (/[\d.)πeAns]$/.test(ex)) ex += '×'; ins(k); }
+    else if (/^(sin|cos|tan|asin|acos|atan|ln|log|exp|sqrt|√|∛|abs|nCr|nPr|gcd|lcm|nthroot)\($/.test(k)) { if (afterEq) { ex = ''; afterEq = false; } if (/[\d.)πe]$/.test(ex)) ex += '×'; ins(k); }
+    else if (k === '1÷(') { if (afterEq) { ex = 'Ans'; afterEq = false; } justEq = false; if (/[\d.)πe]$/.test(ex)) ex = '1÷(' + ex + ')'; else ex += '1÷('; paint(); }
+    else if (k === '10^') { ins('10^('); }
+    else ins(k);
+  }
+  function histSheet() {
+    sheet(sHead(L('History', 'হিস্ট্রি')) + '<div class="sh-body hsheet">' + (S.hist.length ? S.hist.map(function (h, i) { return '<div class="hrow" data-hi="' + i + '"><span><small>' + esc(S.bn ? toBn(h.e) : h.e) + '</small></span><b>' + esc(S.bn ? toBn(grp0(h.r)) : grp0(h.r)) + '</b></div>'; }).join('') : '<div class="empty sm"><b>' + esc(L('Nothing yet', 'এখনও কিছু নেই')) + '</b></div>') + '</div>' + (S.hist.length ? '<div class="sh-foot"><button class="btn danger ghost" id="hclr">' + esc(L('Clear history', 'হিস্ট্রি মুছুন')) + '</button></div>' : ''));
+    $('#shx').onclick = closeSheet; var c = $('#hclr'); if (c) c.onclick = function () { S.hist = []; save(); closeSheet(); };
+    $$('.hrow').forEach(function (r) { r.onclick = function () { var h = S.hist[+r.dataset.hi]; ex = String(h.v); justEq = false; closeSheet(); paint(); }; });
+  }
+  function grp0(s) { return String(s); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-ck]'); if (b && tab === 'calc') calcKey(b.dataset.ck); });
+  document.addEventListener('keydown', function (e) {
+    if (tab !== 'calc' || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+    var k = e.key;
+    if (/^[0-9.]$/.test(k) || /^[()]$/.test(k)) ins(k); else if (k === '+') ins('+'); else if (k === '-') ins('−'); else if (k === '*') ins('×'); else if (k === '/') { e.preventDefault(); ins('÷'); } else if (k === '^') ins('^'); else if (k === '%') ins('%'); else if (k === '!') ins('!'); else if (k === ',') ins(',');
+    else if (k === 'Enter' || k === '=') { e.preventDefault(); equals(); } else if (k === 'Backspace') calcKey('BK'); else if (k === 'Escape') calcKey('AC');
+    else if (k === 'p') ins('π'); else if (/^[a-z]$/.test(k) && k === 'e') ins('e');
+  });
+
+  /* ================= ২) প্রোগ্রামার ================= */
+  var P = { base: 16, bits: 32, acc: null, op: null, ent: '', val: 0n };
+  var mask = function (v) { var m = (1n << BigInt(P.bits)) - 1n; return v & m; };
+  var signed = function (v) { v = mask(v); return v >= (1n << BigInt(P.bits - 1)) ? v - (1n << BigInt(P.bits)) : v; };
+  function pCur() { return P.ent !== '' ? mask(BigInt(P.base === 10 ? P.ent : (P.base === 16 ? '0x' : P.base === 8 ? '0o' : '0b') + P.ent)) : (P.acc != null && P.op == null ? mask(P.acc) : P.ent === '' && P.acc != null ? mask(P.acc) : 0n); }
+  function pStr(v, b) { v = mask(v); if (b === 10) return signed(v).toString(); var s = v.toString(b).toUpperCase(); if (b === 2) s = s.replace(/\B(?=(\d{4})+(?!\d))/g, ' '); return s; }
+  function rProg() {
+    var cur = pCur(), keys = ['A', 'B', 'C', 'D', 'E', 'F', '7', '8', '9', 'AND', 'OR', '4', '5', '6', 'XOR', 'NOT', '1', '2', '3', '<<', '>>', '0', '+', '−', '×', '÷', 'mod', 'AC', '⌫', '='];
+    var ok = function (k) { return !/^[0-9A-F]$/.test(k) || parseInt(k, 16) < P.base; };
+    $('#tb').innerHTML = '<div class="card"><div class="bases">' + [[16, 'HEX'], [10, 'DEC'], [8, 'OCT'], [2, 'BIN']].map(function (b) { return '<button data-pb="' + b[0] + '" class="' + (P.base === b[0] ? 'on' : '') + '"><b>' + b[1] + '</b><span>' + esc(pStr(cur, b[0])) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="seg sm" style="width:100%;margin-bottom:10px">' + [8, 16, 32, 64].map(function (b) { return '<button data-pw="' + b + '" class="' + (P.bits === b ? 'on' : '') + '" style="flex:1">' + b + '-bit</button>'; }).join('') + '</div>' +
+      '<div class="muted" style="font-size:.78rem;margin-bottom:8px">' + esc(P.acc != null && P.op ? pStr(P.acc, P.base) + ' ' + P.op : '') + '</div>' +
+      '<div class="keys pk">' + keys.map(function (k) { return '<button class="k ' + (/^(AND|OR|XOR|NOT|<<|>>|mod|\+|−|×|÷)$/.test(k) ? 'op' : k === '=' ? 'eq' : k === 'AC' ? 'ac fn' : k === '⌫' ? 'fn' : '') + (ok(k) ? '' : ' dim') + '" data-pk="' + k + '" style="font-size:' + (k.length > 2 ? '.85rem' : '1.05rem') + '">' + k + '</button>'; }).join('') + '</div></div>';
+  }
+  function pApply(a, op, b) { switch (op) { case '+': return a + b; case '−': return a - b; case '×': return a * b; case '÷': return b === 0n ? 0n : signed(a) / signed(b); case 'mod': return b === 0n ? 0n : signed(a) % signed(b); case 'AND': return a & b; case 'OR': return a | b; case 'XOR': return a ^ b; case '<<': return a << b; case '>>': return signed(a) >> b; } return b; }
+  document.addEventListener('click', function (e) {
+    if (tab !== 'prog') return; var t = e.target.closest('[data-pb],[data-pw],[data-pk]'); if (!t) return;
+    if (t.dataset.pb) { var cur = pCur(); P.base = +t.dataset.pb; P.ent = P.ent !== '' ? pStr(cur, P.base).replace(/ /g, '') : ''; if (P.base === 10 && P.ent !== '') P.ent = signed(cur).toString(); }
+    else if (t.dataset.pw) { var c2 = pCur(); P.bits = +t.dataset.pw; P.ent = ''; P.acc = c2; P.op = null; }
+    else {
+      var k = t.dataset.pk;
+      if (/^[0-9A-F]$/.test(k)) { if (parseInt(k, 16) < P.base) P.ent = (P.ent === '0' ? '' : P.ent) + k; }
+      else if (k === 'AC') { P.acc = null; P.op = null; P.ent = ''; }
+      else if (k === '⌫') { P.ent = P.ent.slice(0, -1); }
+      else if (k === 'NOT') { P.acc = mask(~pCur()); P.ent = ''; P.op = null; }
+      else if (k === '=') { if (P.op) { P.acc = mask(pApply(P.acc, P.op, pCur())); P.op = null; P.ent = ''; } else if (P.ent !== '') { P.acc = pCur(); P.ent = ''; } }
+      else { var v = P.ent !== '' ? pCur() : (P.acc != null ? P.acc : 0n); if (P.op && P.ent !== '') P.acc = mask(pApply(P.acc, P.op, v)); else P.acc = v; P.op = k; P.ent = ''; }
+    }
+    rProg();
+  });
+
+  /* ================= ৩) কনভার্টার ================= */
+  var U = {
+    len: { en: 'Length', bn: 'দৈর্ঘ্য', u: [['mm', 'mm', 'মিমি', .001], ['cm', 'cm', 'সেমি', .01], ['m', 'm', 'মিটার', 1], ['km', 'km', 'কিমি', 1000], ['in', 'inch', 'ইঞ্চি', .0254], ['ft', 'feet', 'ফুট', .3048], ['yd', 'yard', 'গজ', .9144], ['haat', 'haat', 'হাত', .4572], ['mi', 'mile', 'মাইল', 1609.344], ['nmi', 'nautical mile', 'নটিক্যাল মাইল', 1852]] },
+    area: { en: 'Area', bn: 'ক্ষেত্রফল', u: [['sqm', 'm²', 'বর্গমিটার', 1], ['sqft', 'sq ft', 'বর্গফুট', .09290304], ['sqin', 'sq in', 'বর্গ ইঞ্চি', .00064516], ['sqyd', 'sq yd', 'বর্গ গজ', .83612736], ['katha', 'katha', 'কাঠা', 66.8901888], ['sotok', 'decimal (shatak)', 'শতক', 40.4685642], ['bigha', 'bigha', 'বিঘা', 1337.803776], ['acre', 'acre', 'একর', 4046.8564], ['ha', 'hectare', 'হেক্টর', 10000], ['sqkm', 'km²', 'বর্গকিমি', 1e6]] },
+    mass: { en: 'Weight', bn: 'ওজন', u: [['mg', 'mg', 'মিগ্রা', 1e-6], ['g', 'g', 'গ্রাম', .001], ['kg', 'kg', 'কেজি', 1], ['t', 'tonne', 'টন', 1000], ['oz', 'ounce', 'আউন্স', .028349523], ['lb', 'pound', 'পাউন্ড', .45359237], ['bhori', 'bhori (tola)', 'ভরি / তোলা', .011664], ['ser', 'ser', 'সের', .93312], ['mon', 'mon (maund)', 'মণ', 37.3242]] },
+    vol: { en: 'Volume', bn: 'আয়তন', u: [['ml', 'mL', 'মিলি', .001], ['l', 'litre', 'লিটার', 1], ['m3', 'm³', 'ঘনমিটার', 1000], ['cft', 'cu ft', 'ঘনফুট', 28.316847], ['gal', 'gallon (US)', 'গ্যালন (US)', 3.785411784], ['galuk', 'gallon (UK)', 'গ্যালন (UK)', 4.54609], ['cup', 'cup', 'কাপ', .2365882365], ['tbsp', 'tbsp', 'টেবিল চামচ', .01478676], ['tsp', 'tsp', 'চা চামচ', .00492892]] },
+    temp: { en: 'Temperature', bn: 'তাপমাত্রা', u: [['c', '°C', '°সে', 0], ['f', '°F', '°ফা', 0], ['k', 'K', 'কেলভিন', 0]] },
+    speed: { en: 'Speed', bn: 'গতি', u: [['ms', 'm/s', 'মি/সে', 1], ['kmh', 'km/h', 'কিমি/ঘণ্টা', 1 / 3.6], ['mph', 'mph', 'মাইল/ঘণ্টা', .44704], ['kn', 'knot', 'নট', .514444], ['fts', 'ft/s', 'ফুট/সে', .3048]] },
+    time: { en: 'Time', bn: 'সময়', u: [['ms', 'ms', 'মিলিসেকেন্ড', .001], ['s', 'second', 'সেকেন্ড', 1], ['min', 'minute', 'মিনিট', 60], ['h', 'hour', 'ঘণ্টা', 3600], ['d', 'day', 'দিন', 86400], ['w', 'week', 'সপ্তাহ', 604800], ['mo', 'month (avg)', 'মাস (গড়)', 2629800], ['y', 'year', 'বছর', 31557600]] },
+    data: { en: 'Data', bn: 'ডাটা', u: [['bit', 'bit', 'বিট', .125], ['B', 'byte', 'বাইট', 1], ['KB', 'KB', 'কেবি', 1024], ['MB', 'MB', 'এমবি', 1048576], ['GB', 'GB', 'জিবি', 1073741824], ['TB', 'TB', 'টিবি', 1099511627776]] },
+    press: { en: 'Pressure', bn: 'চাপ', u: [['pa', 'Pa', 'প্যাস্কাল', 1], ['kpa', 'kPa', 'কিলোপ্যাস্কাল', 1000], ['bar', 'bar', 'বার', 100000], ['atm', 'atm', 'এটিএম', 101325], ['psi', 'psi', 'পিএসআই', 6894.757], ['mmhg', 'mmHg', 'mmHg', 133.322]] },
+    energy: { en: 'Energy / Power', bn: 'শক্তি', u: [['j', 'J', 'জুল', 1], ['kj', 'kJ', 'কিলোজুল', 1000], ['cal', 'cal', 'ক্যালরি', 4.184], ['kcal', 'kcal', 'কিলোক্যালরি', 4184], ['wh', 'Wh', 'ওয়াট-ঘণ্টা', 3600], ['kwh', 'kWh', 'কিলোওয়াট-ঘণ্টা (ইউনিট)', 3.6e6], ['btu', 'BTU', 'BTU', 1055.056]] },
+    ang: { en: 'Angle', bn: 'কোণ', u: [['deg', 'degree', 'ডিগ্রি', 1], ['rad', 'radian', 'রেডিয়ান', 180 / PI], ['grad', 'gradian', 'গ্রেড', .9]] }
+  };
+  var CV = { cat: lsGet('calc_cat', 'area'), from: null, to: null, val: '1', src: 'from' };
+  function toBase(cat, k, v) { if (cat === 'temp') return k === 'c' ? v : k === 'f' ? (v - 32) * 5 / 9 : v - 273.15; var u = U[cat].u.filter(function (x) { return x[0] === k; })[0]; return v * u[3]; }
+  function fromBase(cat, k, v) { if (cat === 'temp') return k === 'c' ? v : k === 'f' ? v * 9 / 5 + 32 : v + 273.15; var u = U[cat].u.filter(function (x) { return x[0] === k; })[0]; return v / u[3]; }
+  function rConv() {
+    var c = U[CV.cat]; if (!c.u.some(function (x) { return x[0] === CV.from; })) { CV.from = c.u[0][0]; CV.to = c.u[Math.min(1, c.u.length - 1)][0]; if (CV.cat === 'area') { CV.from = 'katha'; CV.to = 'sqft'; } if (CV.cat === 'mass') { CV.from = 'bhori'; CV.to = 'g'; } }
+    var opt = function (cur) { return c.u.map(function (u) { return '<option value="' + u[0] + '"' + (cur === u[0] ? ' selected' : '') + '>' + esc(lang === 'en' ? u[1] : u[2]) + '</option>'; }).join(''); };
+    $('#tb').innerHTML = '<div class="seg2">' + Object.keys(U).map(function (k) { return '<button class="cat' + (CV.cat === k ? ' on' : '') + '" data-cat="' + k + '">' + esc(lang === 'en' ? U[k].en : U[k].bn) + '</button>'; }).join('') + '</div>' +
+      '<div class="card"><div style="display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;align-items:end"><div><label class="fld"><span>' + esc(L('From', 'থেকে')) + '</span><input class="inp" id="cvv" inputmode="decimal" value="' + esc(CV.val) + '"></label><select class="inp" id="cvf">' + opt(CV.from) + '</select></div><button class="swp" id="cvs" title="swap">' + ic('swap') + '</button><div><label class="fld"><span>' + esc(L('To', 'এতে')) + '</span><input class="inp" id="cvr" inputmode="decimal" readonly></label><select class="inp" id="cvt">' + opt(CV.to) + '</select></div></div></div>' +
+      '<div class="h3">' + esc(L('All units', 'সব এককে')) + '</div><div class="uall" id="cva"></div>';
+    var upd = function () { CV.val = $('#cvv').value; var b = toBase(CV.cat, CV.from, N(CV.val)); $('#cvr').value = trimN(fromBase(CV.cat, CV.to, b)); $('#cva').innerHTML = c.u.map(function (u) { return '<div><b>' + esc(trimN(fromBase(CV.cat, u[0], b), true)) + '</b><span>' + esc(lang === 'en' ? u[1] : u[2]) + '</span></div>'; }).join(''); };
+    $('#cvv').oninput = upd; $('#cvf').onchange = function () { CV.from = this.value; upd(); }; $('#cvt').onchange = function () { CV.to = this.value; upd(); };
+    $('#cvs').onclick = function () { var t = CV.from; CV.from = CV.to; CV.to = t; rConv(); }; upd();
+  }
+  function trimN(v, g) { if (!isFinite(v)) return '—'; var r = parseFloat(v.toPrecision(10)); var s = (Math.abs(r) >= 1e12 || (r !== 0 && Math.abs(r) < 1e-6)) ? r.toExponential(4) : String(r); if (g && !/e/.test(s)) { var p = s.split('.'); p[0] = grp(p[0].replace('-', '')); s = (r < 0 ? '-' : '') + p.join('.'); } return S.bn ? toBn(s) : s; }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (b) { CV.cat = b.dataset.cat; CV.from = null; lsSet('calc_cat', CV.cat); rConv(); } });
+
+  /* ================= ৪) গ্রাফ ================= */
+  var G = { f: ['sin(x)', 'x^2/4', ''], cx: 0, cy: 0, sc: 40, cols: ['#e5007d', '#2563eb', '#059669'] };
+  function rGraph() {
+    $('#tb').innerHTML = '<div class="card">' + [0, 1, 2].map(function (i) { return '<div class="gin"><i style="background:' + G.cols[i] + '"></i><span style="font-weight:700">y =</span><input class="inp" data-gf="' + i + '" value="' + esc(G.f[i]) + '" placeholder="' + esc(L('e.g. x^2 - 3x + 2', 'যেমন x^2 - 3x + 2')) + '" autocapitalize="off" autocomplete="off"></div>'; }).join('') + '<div class="muted" style="font-size:.78rem">' + esc(L('Drag to move, pinch / scroll to zoom. Angles are in radians here.', 'টেনে সরান, দুই আঙুলে বা স্ক্রলে জুম। এখানে কোণ রেডিয়ানে।')) + '</div></div>' +
+      '<div class="gwrap"><canvas id="gc"></canvas><div class="gz"><button data-gz="in">+</button><button data-gz="out">−</button><button data-gz="reset" style="font-size:.7rem">⟲</button></div></div>';
+    $$('[data-gf]').forEach(function (i) { i.oninput = function () { G.f[+i.dataset.gf] = i.value; drawG(); }; });
+    var cv = $('#gc'); sizeG(); var ptr = {}, last = null;
+    cv.onpointerdown = function (e) { cv.setPointerCapture(e.pointerId); ptr[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; };
+    cv.onpointermove = function (e) {
+      if (!ptr[e.pointerId]) return; var ids = Object.keys(ptr);
+      if (ids.length === 1) { G.cx -= (e.clientX - ptr[e.pointerId].x) / G.sc; G.cy += (e.clientY - ptr[e.pointerId].y) / G.sc; ptr[e.pointerId] = { x: e.clientX, y: e.clientY }; }
+      else { var o = ids.filter(function (i) { return +i !== e.pointerId; })[0], a = ptr[e.pointerId], b = ptr[o], d0 = Math.hypot(a.x - b.x, a.y - b.y); ptr[e.pointerId] = { x: e.clientX, y: e.clientY }; var d1 = Math.hypot(e.clientX - b.x, e.clientY - b.y); if (d0 > 0) G.sc = Math.max(2, Math.min(4000, G.sc * d1 / d0)); }
+      drawG();
+    };
+    cv.onpointerup = cv.onpointercancel = function (e) { delete ptr[e.pointerId]; };
+    cv.onwheel = function (e) { e.preventDefault(); G.sc = Math.max(2, Math.min(4000, G.sc * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); drawG(); };
+    $$('[data-gz]').forEach(function (b) { b.onclick = function () { var z = b.dataset.gz; if (z === 'reset') { G.cx = G.cy = 0; G.sc = 40; } else G.sc = Math.max(2, Math.min(4000, G.sc * (z === 'in' ? 1.4 : 1 / 1.4))); drawG(); }; });
+    drawG();
+  }
+  function sizeG() { var cv = $('#gc'); if (!cv) return; var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+  function niceStep(px) { var raw = 60 / px, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function drawG() {
+    var cv = $('#gc'); if (!cv) return; if (!cv.width) sizeG(); var g = cv.getContext('2d'), w = cv.width, h = cv.height, d = window.devicePixelRatio || 1, cs = getComputedStyle(document.documentElement), ink = cs.getPropertyValue('--ink').trim() || '#111', line = cs.getPropertyValue('--line').trim() || '#ddd', mut = cs.getPropertyValue('--muted').trim() || '#888';
+    g.clearRect(0, 0, w, h); var sc = G.sc * d, ox = w / 2 - G.cx * sc, oy = h / 2 + G.cy * sc, st = niceStep(sc / d);
+    var x0 = (0 - ox) / sc, x1 = (w - ox) / sc, y1 = (oy - 0) / sc, y0 = (oy - h) / sc;
+    g.font = (11 * d) + 'px sans-serif'; g.lineWidth = 1;
+    for (var x = Math.ceil(x0 / st) * st; x <= x1; x += st) { var px = ox + x * sc; g.strokeStyle = Math.abs(x) < st / 1000 ? ink : line; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.stroke(); if (Math.abs(x) > st / 1000) { g.fillStyle = mut; g.fillText(+x.toFixed(6), px + 3 * d, Math.min(h - 4 * d, Math.max(12 * d, oy + 12 * d))); } }
+    for (var y = Math.ceil(y0 / st) * st; y <= y1; y += st) { var py = oy - y * sc; g.strokeStyle = Math.abs(y) < st / 1000 ? ink : line; g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke(); if (Math.abs(y) > st / 1000) { g.fillStyle = mut; g.fillText(+y.toFixed(6), Math.min(w - 30 * d, Math.max(3 * d, ox + 4 * d)), py - 3 * d); } }
+    G.f.forEach(function (src, i) {
+      if (!src.trim()) return; var fn; try { fn = compile(src); } catch (e) { return; }
+      g.strokeStyle = G.cols[i]; g.lineWidth = 2.2 * d; g.beginPath(); var pen = false, prev = null;
+      var oldA = S.angle; S.angle = 'rad';
+      for (var i2 = 0; i2 <= w; i2 += 1) { var xv = (i2 - ox) / sc, yv; try { yv = fn({ x: xv }); } catch (e) { yv = NaN; } var yy = oy - yv * sc;
+        if (!isFinite(yv) || Math.abs(yy) > h * 20) { pen = false; prev = null; continue; }
+        if (pen && prev != null && Math.abs(yy - prev) > h * 1.5) { pen = false; }
+        if (!pen) { g.moveTo(i2, yy); pen = true; } else g.lineTo(i2, yy); prev = yy; }
+      S.angle = oldA; g.stroke();
+    });
+  }
+  window.addEventListener('resize', function () { if (tab === 'graph') { sizeG(); drawG(); } });
+
+  /* ================= ৫) আর্থিক হিসাব ================= */
+  function field(id, label, val, ph) { return '<label class="fld"><span>' + esc(label) + '</span><input class="inp" id="' + id + '" inputmode="decimal" value="' + (val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '"></label>'; }
+  function live(ids, fn, out) { var run = function () { var vals = ids.map(function (i) { return N($('#' + i).value); }), has = ids.every(function (i) { return $('#' + i).value !== ''; }); $('#' + out).innerHTML = has ? fn.apply(null, vals) : ''; }; ids.forEach(function (i) { $('#' + i).oninput = run; }); run(); }
+  var line2 = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:500">' + esc(a) + '</span><span>' + b + '</span></div>'; };
+  function rMoney() {
+    $('#tb').innerHTML =
+      '<div class="card"><div class="h3">' + esc(L('Percentage', 'শতাংশ')) + '</div>' +
+      '<div class="row2">' + field('p1', L('X %', 'X %'), '10') + field('p2', L('of Y', 'এর (Y)'), '500') + '</div><div class="res" id="r1"></div>' +
+      '<div class="row2" style="margin-top:12px">' + field('p3', L('X is what % of', 'X'), '50') + field('p4', L('Y', 'Y এর কত %'), '200') + '</div><div class="res" id="r2"></div>' +
+      '<div class="row2" style="margin-top:12px">' + field('p5', L('Change from', 'পুরনো'), '80') + field('p6', L('to', 'নতুন'), '100') + '</div><div class="res" id="r3"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Discount / VAT', 'ডিসকাউন্ট / ভ্যাট')) + '</div><div class="row2">' + field('d1', L('Price', 'দাম'), '1000') + field('d2', L('Rate %', 'হার %'), '15') + '</div><div class="res" id="rd"></div></div>' +
+      '<div class="card"><div class="h3">EMI / ' + esc(L('Loan', 'ঋণ')) + '</div><div class="row3">' + field('e1', L('Loan amount', 'ঋণের পরিমাণ'), '500000') + field('e2', L('Yearly rate %', 'বার্ষিক সুদ %'), '9') + field('e3', L('Months', 'কত মাস'), '60') + '</div><div class="res" id="re"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Interest', 'সুদ')) + '</div><div class="row3">' + field('i1', L('Principal', 'আসল'), '100000') + field('i2', L('Yearly rate %', 'বার্ষিক হার %'), '8') + field('i3', L('Years', 'কত বছর'), '3') + '</div><div class="res" id="ri"></div></div>';
+    live(['p1', 'p2'], function (x, y) { return F(x / 100 * y, 4) + '<small>' + F(x, 4) + '% × ' + F(y, 4) + '</small>'; }, 'r1');
+    live(['p3', 'p4'], function (x, y) { return y ? F(x / y * 100, 4) + ' %' : '—'; }, 'r2');
+    live(['p5', 'p6'], function (a, b) { return a ? (b >= a ? '▲ ' : '▼ ') + F(Math.abs((b - a) / a * 100), 4) + ' %<small>' + F(b - a, 4) + '</small>' : '—'; }, 'r3');
+    live(['d1', 'd2'], function (p, r) { var a = p * r / 100; return line2(L('Discount (price − ' + F(r, 2) + '%)', 'ডিসকাউন্টে দাম'), F(p - a)) + line2(L('Discount amount', 'ছাড়ের পরিমাণ'), F(a)) + line2(L('With VAT (price + ' + F(r, 2) + '%)', 'ভ্যাটসহ দাম'), F(p + a)) + line2(L('Price without VAT (price incl. VAT)', 'ভ্যাট বাদে (দামে ভ্যাট ধরা)'), F(p / (1 + r / 100))); }, 'rd');
+    live(['e1', 'e2', 'e3'], function (P0, r, n) { var i = r / 1200, emi = i ? P0 * i * Math.pow(1 + i, n) / (Math.pow(1 + i, n) - 1) : P0 / n; return line2('EMI / ' + L('month', 'মাস'), '<b>' + F(emi) + '</b>') + line2(L('Total payment', 'মোট পরিশোধ'), F(emi * n)) + line2(L('Total interest', 'মোট সুদ'), F(emi * n - P0)); }, 're');
+    live(['i1', 'i2', 'i3'], function (P0, r, t) { var si = P0 * r * t / 100, ci = P0 * Math.pow(1 + r / 100, t) - P0; return line2(L('Simple interest', 'সরল সুদ'), F(si)) + line2(L('Amount (simple)', 'মোট (সরল)'), F(P0 + si)) + line2(L('Compound interest (yearly)', 'চক্রবৃদ্ধি সুদ (বার্ষিক)'), F(ci)) + line2(L('Amount (compound)', 'মোট (চক্রবৃদ্ধি)'), F(P0 + ci)); }, 'ri');
+  }
+
+  /* ================= ৬) টুলস (তারিখ + নির্মাণ) ================= */
+  var today = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function rTools() {
+    $('#tb').innerHTML =
+      '<div class="card"><div class="h3">' + esc(L('Date difference / age', 'তারিখের পার্থক্য / বয়স')) + '</div><div class="row2"><label class="fld"><span>' + esc(L('From', 'শুরু')) + '</span><input class="inp" type="date" id="t1" value="2000-01-01"></label><label class="fld"><span>' + esc(L('To', 'শেষ')) + '</span><input class="inp" type="date" id="t2" value="' + today() + '"></label></div><div class="res" id="rt"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Add / subtract days', 'দিন যোগ / বিয়োগ')) + '</div><div class="row2"><label class="fld"><span>' + esc(L('Date', 'তারিখ')) + '</span><input class="inp" type="date" id="t3" value="' + today() + '"></label>' + field('t4', L('Days (− to subtract)', 'দিন (− হলে বিয়োগ)'), '30') + '</div><div class="res" id="rt2"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Plot area', 'জমির হিসাব')) + '</div><div class="row2">' + field('a1', L('Length (ft)', 'দৈর্ঘ্য (ফুট)'), '60') + field('a2', L('Width (ft)', 'প্রস্থ (ফুট)'), '30') + '</div><div class="res" id="ra"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Concrete volume', 'কংক্রিটের আয়তন')) + '</div><div class="row3">' + field('c1', L('Length (ft)', 'দৈর্ঘ্য (ফুট)'), '20') + field('c2', L('Width (ft)', 'প্রস্থ (ফুট)'), '10') + field('c3', L('Thickness (in)', 'পুরুত্ব (ইঞ্চি)'), '5') + '</div><div class="row2">' + field('c4', L('Wastage %', 'অপচয় %'), '5') + field('c5', L('Mix 1 : a : b — a+b', 'মিশ্রণ ১:২:৪ → মোট ভাগ'), '7') + '</div><div class="res" id="rc"></div></div>' +
+      '<div class="card"><div class="h3">' + esc(L('Steel bar weight', 'রডের ওজন')) + '</div><div class="row3">' + field('s1', L('Dia (mm)', 'ব্যাস (মিমি)'), '16') + field('s2', L('Length (ft)', 'দৈর্ঘ্য (ফুট)'), '40') + field('s3', L('Pieces', 'সংখ্যা'), '10') + '</div><div class="res" id="rs"></div></div>';
+    var D = function (s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }, fd = function (ms) { var d = new Date(ms); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' (' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ')'; };
+    var dt = function () { var a = $('#t1').value, b = $('#t2').value; if (!a || !b) { $('#rt').innerHTML = ''; return; } var x = new Date(D(a)), y = new Date(D(b)), sw = x > y; if (sw) { var t = x; x = y; y = t; } var yy = y.getUTCFullYear() - x.getUTCFullYear(), mm = y.getUTCMonth() - x.getUTCMonth(), dd = y.getUTCDate() - x.getUTCDate(); if (dd < 0) { mm--; dd += new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), 0)).getUTCDate(); } if (mm < 0) { yy--; mm += 12; } var days = Math.round((y - x) / 864e5); $('#rt').innerHTML = line2(L('Difference', 'পার্থক্য'), yy + ' ' + L('y', 'বছর') + ' ' + mm + ' ' + L('m', 'মাস') + ' ' + dd + ' ' + L('d', 'দিন')) + line2(L('Total days', 'মোট দিন'), F(days, 0)) + line2(L('Weeks', 'সপ্তাহ'), F(days / 7, 1)); };
+    $('#t1').oninput = $('#t2').oninput = dt; dt();
+    var ad = function () { var a = $('#t3').value, n = N($('#t4').value); $('#rt2').innerHTML = a ? '<b>' + esc(fd(D(a) + n * 864e5)) + '</b>' : ''; }; $('#t3').oninput = $('#t4').oninput = ad; ad();
+    live(['a1', 'a2'], function (l, w) { var sf = l * w; return line2(L('Area', 'ক্ষেত্রফল'), '<b>' + F(sf, 2) + ' ' + L('sq ft', 'বর্গফুট') + '</b>') + line2(L('Katha', 'কাঠা'), F(sf / 720, 3)) + line2(L('Decimal (shatak)', 'শতক'), F(sf / 435.6, 3)) + line2(L('Bigha', 'বিঘা'), F(sf / 14400, 4)) + line2(L('Square metre', 'বর্গমিটার'), F(sf * .09290304, 2)); }, 'ra');
+    live(['c1', 'c2', 'c3', 'c4', 'c5'], function (l, w, t, ws, parts) { var v = l * w * t / 12 * (1 + ws / 100), m3 = v * .0283168, dry = v * 1.54; return line2(L('Wet volume', 'ভেজা আয়তন'), '<b>' + F(v, 2) + ' ' + L('cu ft', 'ঘনফুট') + '</b>') + line2(L('Cubic metre', 'ঘনমিটার'), F(m3, 3)) + line2(L('Dry volume (×1.54)', 'শুকনো আয়তন (×১.৫৪)'), F(dry, 2) + ' ' + L('cu ft', 'ঘনফুট')) + (parts > 0 ? line2(L('Cement (1 part)', 'সিমেন্ট (১ ভাগ)'), F(dry / parts, 2) + ' ' + L('cu ft', 'ঘনফুট') + ' ≈ ' + F(dry / parts / 1.25, 1) + ' ' + L('bags', 'ব্যাগ')) : ''); }, 'rc');
+    live(['s1', 's2', 's3'], function (d, l, n) { var kgm = d * d / 162.2, kg = kgm * l * .3048 * n; return line2(L('Per metre', 'প্রতি মিটার'), F(kgm, 3) + ' kg') + line2(L('Per foot', 'প্রতি ফুট'), F(kgm * .3048, 3) + ' kg') + line2(L('Total weight', 'মোট ওজন'), '<b>' + F(kg, 2) + ' kg</b>') + line2(L('Total (tonne)', 'টন'), F(kg / 1000, 4)); }, 'rs');
+  }
+  render();
+})();
+</script>
+</body>
+</html>

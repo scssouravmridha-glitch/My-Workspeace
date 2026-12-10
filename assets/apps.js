@@ -27,12 +27,22 @@ window.MW_APPS = [
   },
   {
     key: 'image',
-    name: 'My Image',
-    name_bn: 'মাই ইমেজ',
+    name: 'Photo Maker',
+    name_bn: 'ফটো মেকার',
     path: 'apps/image/',
-    icon: '🖼️',
+    icon: '📸',
     color: '#7c3aed',
-    desc: 'Crop, enhance, upscale up to 16K, remove background, resize and save',
-    desc_bn: 'ক্রপ, ইনহ্যান্স, ১৬K পর্যন্ত আপস্কেল, ব্যাকগ্রাউন্ড রিমুভ, রিসাইজ ও সেভ'
+    desc: 'Passport photos, enhance, upscale to 16K, remove background, text, resize to KB/MB',
+    desc_bn: 'পাসপোর্ট ছবি, ইনহ্যান্স, ১৬K আপস্কেল, ব্যাকগ্রাউন্ড রিমুভ, লেখা, KB/MB-তে সাইজ'
+  },
+  {
+    key: 'calc',
+    name: 'Calculator',
+    name_bn: 'ক্যালকুলেটর',
+    path: 'apps/calculator/',
+    icon: '🧮',
+    color: '#0ea5e9',
+    desc: 'Scientific & general calculator, converter, graph, finance tools — works offline',
+    desc_bn: 'সায়েন্টিফিক ও সাধারণ ক্যালকুলেটর, কনভার্টার, গ্রাফ, হিসাব — অফলাইনে চলে'
   }
 ];
