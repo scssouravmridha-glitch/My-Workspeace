@@ -44,5 +44,15 @@ window.MW_APPS = [
     color: '#0ea5e9',
     desc: 'Scientific & general calculator, converter, graph, finance tools — works offline',
     desc_bn: 'সায়েন্টিফিক ও সাধারণ ক্যালকুলেটর, কনভার্টার, গ্রাফ, হিসাব — অফলাইনে চলে'
+  },
+  {
+    key: 'notes',
+    name: 'My Note',
+    name_bn: 'মাই নোট',
+    path: 'apps/notes/',
+    icon: '📒',
+    color: '#f59e0b',
+    desc: 'Folders, colours, checklists, tables, PIN lock, templates — works offline',
+    desc_bn: 'ফোল্ডার, রঙ, চেকলিস্ট, টেবিল, পিন-লক, টেমপ্লেট — অফলাইনে চলে'
   }
 ];

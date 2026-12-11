@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<!-- =====================================================================
+  My Workspace — My Note / মাই নোট
+  ফোল্ডার · রঙ · চেকলিস্ট · রিচ টেক্সট · টেবিল · ছবি · ট্যাগ · পিন · আর্কাইভ · ট্র্যাশ
+  পিন-লক · টেমপ্লেট (অর্ডার ফর্ম, মিটিং…) · সার্চ · এক্সপোর্ট/ব্যাকআপ
+  একটাই ফাইল, নোট ফোনের নিজের ডাটাবেসে (IndexedDB) জমা থাকে — ইন্টারনেট/লগইন লাগে না।
+  ভাষা, থিম ও রং My Workspace এর সেটিং থেকে আসে (localStorage: mw_*)।
+====================================================================== -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e5007d">
+<title>My Note · My Workspace</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="../../assets/img/favicon.png">
+<link rel="apple-touch-icon" href="../../assets/img/icon-192.png">
+<link rel="stylesheet" href="../../assets/css/app.css?v=1.3.2">
+<style>
+#side{display:none!important}
+body.app{display:block!important;height:100vh;height:100dvh;overflow:hidden}
+#mainCol{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column}
+.tbrand{display:flex!important}
+#view{flex:1;min-height:0;position:relative;overflow:hidden}
+.wrap{position:absolute;inset:0;display:flex}
+/* ---- list pane ---- */
+.lp{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.lp .nbar{flex:none;padding:10px 12px 6px;display:flex;gap:8px;align-items:center}
+.lp .nbar .sr{flex:1;position:relative}
+.lp .nbar .sr input{padding-left:36px;min-height:42px;border-radius:99px}
+.lp .nbar .sr svg{position:absolute;left:12px;top:50%;margin-top:-9px;width:18px;height:18px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none;flex:none}
+.chips::-webkit-scrollbar{display:none}
+.fc{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:.84rem;font-weight:600;color:var(--ink2);white-space:nowrap}
+.fc i{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--c,var(--muted))}
+.fc small{font-weight:700;color:var(--muted);font-size:.72rem}
+.fc.on{background:var(--acc);border-color:var(--acc);color:#fff}.fc.on small{color:#fff;opacity:.85}
+.fc.add{border-style:dashed;color:var(--muted)}
+.nlist{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 12px calc(90px + env(safe-area-inset-bottom))}
+.ngrid{columns:2;column-gap:10px}
+.ngrid.list{columns:1}
+@media(min-width:560px){.ngrid:not(.list){columns:3}}
+@media(min-width:1100px){.ngrid:not(.list){columns:2}}
+.sec{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin:10px 4px 6px;column-span:all}
+.nc{break-inside:avoid;margin-bottom:10px;border-radius:16px;padding:11px 13px;background:var(--nb,var(--card));border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden}
+.nc:active{transform:scale(.985)}
+.nc.sel{outline:2px solid var(--acc)}
+.nc h4{margin:0 0 4px;font-size:.98rem;line-height:1.3;word-break:break-word;color:var(--ink)}
+.nc p{margin:0;font-size:.84rem;color:var(--ink2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;word-break:break-word}
+.nc .tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.nc .tg span{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(127,127,127,.15);color:var(--ink2)}
+.nc .ft{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.7rem;color:var(--muted);font-weight:600}
+.nc .pin{position:absolute;right:8px;top:8px;width:16px;height:16px;color:var(--acc)}
+.nc .prog{height:4px;border-radius:9px;background:rgba(127,127,127,.2);margin-top:8px;overflow:hidden}.nc .prog b{display:block;height:100%;background:var(--acc)}
+.nc img.th{display:block;width:calc(100% + 26px);margin:-11px -13px 8px;max-height:120px;object-fit:cover}
+.fab{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:19px;background:var(--acc);color:#fff;box-shadow:0 8px 22px var(--acc-soft),0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:5}
+.fab svg{width:26px;height:26px}
+.empty{text-align:center;color:var(--muted);padding:60px 20px;column-span:all}
+.empty svg{width:54px;height:54px;opacity:.5}
+.selbar{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--acc);color:#fff}
+.selbar b{flex:1}.selbar .ibtn{color:#fff}
+/* ---- editor ---- */
+.ep{position:absolute;inset:0;background:var(--nb,var(--bg));display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s ease;z-index:8}
+.ep.open{transform:none}
+@media(min-width:900px){
+  .lp{flex:none;width:380px;border-right:1px solid var(--line)}
+  .ep{position:static;transform:none;flex:1;transition:none}
+  .ep .back{display:none}
+  .fab{right:auto;left:calc(380px - 76px)}
+}
+.eb{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);flex:none}
+.eb .sp{flex:1}
+.eb .ibtn.on{color:var(--acc);background:var(--acc-soft)}
+.etitle{border:0;background:transparent;font-size:1.45rem;font-weight:800;padding:12px 16px 2px;width:100%;color:var(--ink);outline:none;font-family:inherit}
+.etitle::placeholder{color:var(--muted);opacity:.7}
+.emeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 16px 6px;font-size:.74rem;color:var(--muted);font-weight:600}
+.emeta .pill{padding:2px 9px;border-radius:99px;background:rgba(127,127,127,.14);color:var(--ink2);display:inline-flex;gap:5px;align-items:center}
+.emeta .pill i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tagin{border:0;background:transparent;outline:none;font-size:.8rem;color:var(--ink);min-width:90px;flex:1;font-family:inherit}
+.rt{display:flex;gap:2px;overflow-x:auto;padding:5px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card);flex:none;scrollbar-width:none}
+.rt::-webkit-scrollbar{display:none}
+.rt button{flex:none;min-width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.92rem;color:var(--ink2)}
+.rt button svg{width:19px;height:19px}
+.rt button:active,.rt button.on{background:var(--acc-soft);color:var(--acc)}
+.rt .sep{flex:none;width:1px;background:var(--line);margin:6px 3px}
+.body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 16px 80px;outline:none;font-size:1.02rem;line-height:1.65;color:var(--ink);word-break:break-word}
+.body:empty:before{content:attr(data-ph);color:var(--muted);opacity:.7}
+.body h1{font-size:1.5rem;margin:.6em 0 .3em}.body h2{font-size:1.22rem;margin:.6em 0 .3em}
+.body blockquote{margin:.6em 0;padding:.2em 0 .2em 12px;border-left:4px solid var(--acc);color:var(--ink2)}
+.body pre{background:rgba(127,127,127,.15);padding:10px 12px;border-radius:10px;overflow:auto;font-size:.88rem;white-space:pre-wrap}
+.body a{color:var(--acc);text-decoration:underline}
+.body img{max-width:100%;border-radius:10px;margin:6px 0;display:block}
+.body hr{border:0;border-top:2px solid var(--line);margin:14px 0}
+.body table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.94rem}
+.body td,.body th{border:1px solid var(--line);padding:6px 8px;min-width:60px;vertical-align:top}
+.body th{background:rgba(127,127,127,.12)}
+.body ul,.body ol{padding-left:24px;margin:.3em 0}
+.body ul.cl{list-style:none;padding-left:2px}
+.body ul.cl>li{position:relative;padding-left:34px;min-height:30px;margin:2px 0}
+.body ul.cl>li:before{content:"";position:absolute;left:4px;top:5px;width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;box-sizing:border-box}
+.body ul.cl>li.done:before{background:var(--acc);border-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L19 7'/%3E%3C/svg%3E");background-size:100%}
+.body ul.cl>li.done{color:var(--muted);text-decoration:line-through}
+.esb{display:flex;gap:10px;align-items:center;padding:5px 14px;font-size:.72rem;color:var(--muted);font-weight:600;border-top:1px solid var(--line);flex:none;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+.esb .sp{flex:1}
+.noedit{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
+@media(max-width:899px){.noedit.desk{display:none}}
+/* ---- sheets ---- */
+.sh-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;text-align:left;font-weight:600;border-bottom:1px solid var(--line);color:var(--ink)}
+.sh-row:last-child{border-bottom:0}
+.sh-row svg{width:20px;height:20px;color:var(--ink2);flex:none}
+.sh-row small{margin-left:auto;color:var(--muted);font-weight:600}
+.sh-row.dg{color:var(--err)}.sh-row.dg svg{color:var(--err)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;padding:6px 0 10px}
+.sw button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--c);display:flex;align-items:center;justify-content:center}
+.sw button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.tpl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpl button{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--soft);text-align:left;font-weight:700;font-size:.9rem;color:var(--ink)}
+.tpl button small{display:block;font-weight:500;color:var(--muted);margin-top:2px;font-size:.74rem}
+.tpl button span{font-size:1.4rem;display:block;margin-bottom:4px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:10px auto}
+.pin-pad button{height:54px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:1.3rem;font-weight:700;color:var(--ink)}
+.pin-dots{display:flex;gap:12px;justify-content:center;margin:10px 0}.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.pin-dots i.f{background:var(--acc)}
+#instBar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--acc-soft);font-size:.84rem;font-weight:600;color:var(--ink)}#instBar span{flex:1}
+</style>
+</head>
+<body class="app">
+<aside id="side"></aside>
+<div id="mainCol">
+  <header id="top"><div class="tin">
+    <a class="ibtn" href="../../" id="tBack"></a>
+    <a class="tbrand" href="../../" id="tBrand"></a>
+    <div class="ttl"><b id="tTitle"></b><small id="tSub"></small></div>
+    <button class="ibtn" id="tMore"></button>
+  </div></header>
+  <div id="instBar" hidden></div>
+  <main id="view"></main>
+</div>
+<div id="toasts"></div>
+<div class="sheet-wrap" id="sw" hidden><div class="sheet" id="sheet"></div></div>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fImp" accept="application/json,.json" hidden>
+
+<script src="../../assets/config.js?v=1.3.2"></script>
+<script src="../../assets/vendor/supabase.js"></script>
+<script>
+/* My Note — নিজস্ব অফলাইন সার্ভিস ওয়ার্কার ./sw.js */
+(function () {
+  'use strict';
+  function lsGet(k, d) { try { var v = localStorage.getItem('mw_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem('mw_' + k, JSON.stringify(v)); } catch (e) { } }
+  var lang = lsGet('lang', null) === 'en' ? 'en' : 'bn';
+  var sys = (lsGet('cache_settings', {}) || {}).system || {};
+  var L = function (en, bn) { return lang === 'en' ? en : (bn == null ? en : bn); };
+  function shade(hex, p) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, t = p < 0 ? 0 : 255, q = Math.abs(p); r = Math.round((t - r) * q + r); g = Math.round((t - g) * q + g); b = Math.round((t - b) * q + b); return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); }
+  function hexA(hex, a) { var c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(c, 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  var DARK = false;
+  (function () {
+    var pref = lsGet('theme', null) || sys.theme || 'auto';
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); DARK = dark;
+    var R = document.documentElement, acc = lsGet('accent', null) || sys.accent || '#e5007d';
+    R.dataset.theme = dark ? 'dark' : 'light';
+    R.style.setProperty('--acc', acc); R.style.setProperty('--acc-d', shade(acc, -0.15)); R.style.setProperty('--acc-soft', hexA(acc, dark ? 0.18 : 0.1));
+    R.style.setProperty('--fs', String(lsGet('fontScale', null) || sys.fontScale || 1));
+    R.dataset.density = lsGet('density', null) || sys.density || 'comfortable'; R.lang = lang;
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = acc;
+  })();
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var IC = {
+    back: '<path d="M15 18l-6-6 6-6"/>', more: '<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', pin: '<path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    list: '<path d="M4 6h16M4 12h16M4 18h16"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', arch: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 13h4"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', pal: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.8 1.3-1.6-.4-1 .2-2.4 1.5-2.4H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
+    undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/>',
+    chk: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M4.5 7l1.2 1.2L8 5.8M13 7h8M13 17h8"/><rect x="3" y="14" width="6" height="6" rx="1.5"/>',
+    ul: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>', ol: '<path d="M10 6h11M10 12h11M10 18h11M4 5l1-.8V9M3.5 14h2.2l-2.2 3h2.4"/>',
+    img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>', table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', hl: '<path d="M4 20h6M14 4l6 6-9 9H5v-6z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', dl: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', ul2: '<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>',
+    note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/>', restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>', check: '<path d="M5 12l5 5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
+  };
+  var ic = function (n) { return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; };
+  function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toasts').appendChild(t); requestAnimationFrame(function () { t.classList.add('in'); }); setTimeout(function () { t.remove(); }, 2200); }
+  window.addEventListener('error', function (e) { toast('⚠ ' + (e.message || 'error')); });
+  var toBn = function (s) { return lang === 'bn' ? String(s).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) : String(s); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+
+  /* ================= ডাটাবেস (IndexedDB) ================= */
+  var DB = null, mem = false;
+  function dbOpen() {
+    return new Promise(function (res) {
+      try {
+        var r = indexedDB.open('mw_notes', 1);
+        r.onupgradeneeded = function () { var d = r.result; d.createObjectStore('notes', { keyPath: 'id' }); d.createObjectStore('folders', { keyPath: 'id' }); d.createObjectStore('kv', { keyPath: 'k' }); };
+        r.onsuccess = function () { DB = r.result; res(); };
+        r.onerror = r.onblocked = function () { mem = true; res(); };
+      } catch (e) { mem = true; res(); }
+    });
+  }
+  function dbAll(st) { return new Promise(function (res) { if (!DB) return res([]); try { var q = DB.transaction(st).objectStore(st).getAll(); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { res([]); }; } catch (e) { res([]); } }); }
+  function dbRaw(st, v) { if (!DB) return; try { DB.transaction(st, 'readwrite').objectStore(st).put(v); } catch (e) { toast(L('Save failed', 'সেভ হয়নি')); } }
+  function dbPut(st, v) { dbRaw(st, v); if (st === 'notes' || st === 'folders') mark(v.id, st === 'notes' ? 'note' : 'folder', false); }
+  function dbDel(st, id) { if (DB) { try { DB.transaction(st, 'readwrite').objectStore(st).delete(id); } catch (e) { } } if (st === 'notes' || st === 'folders') mark(id, st === 'notes' ? 'note' : 'folder', true); }
+
+
+  /* ================= ক্লাউড সিঙ্ক (Supabase) — আগে ফোনে সেভ, নেট পেলে ক্লাউডে ================= */
+  var CFG = window.MW_CONFIG || {}, sbc = null, SY = { dirty: {}, last: 0, busy: false, st: 'off' }, syT = null;
+  function conn() { var o = lsGet('conn', null) || {}; return { url: String(o.url || CFG.SUPABASE_URL || '').trim().replace(/\/+$/, ''), key: String(o.key || CFG.SUPABASE_KEY || CFG.SUPABASE_ANON_KEY || '').trim() }; }
+  function kvGet(k) { return new Promise(function (res) { if (!DB) return res(null); try { var q = DB.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result ? q.result.v : null); }; q.onerror = function () { res(null); }; } catch (e) { res(null); } }); }
+  function kvSet(k, v) { dbRaw('kv', { k: k, v: v }); }
+  var dtm = null;
+  function mark(id, kind, del) { SY.dirty[id] = { kind: kind, del: !!del }; clearTimeout(dtm); dtm = setTimeout(function () { kvSet('dirty', SY.dirty); }, 150); schedSync(4000); }
+  function setSt(s) { SY.st = s; var e = $('#tSub'); if (e) e.textContent = synLabel(); }
+  function synLabel() { var m = { off: ['☁️', L('Local only — log in to save online', 'শুধু ফোনে — অনলাইনে সেভ হতে লগইন করুন')], wait: ['⏳', L('Waiting for internet', 'নেটের অপেক্ষায়')], sync: ['🔄', L('Syncing…', 'সিঙ্ক হচ্ছে…')], ok: ['✅', L('Saved online', 'অনলাইনে সেভ আছে')], err: ['⚠️', L('Sync problem — will retry', 'সিঙ্কে সমস্যা — আবার চেষ্টা হবে')] }[SY.st] || ['', '']; var n = Object.keys(SY.dirty).length; return m[0] + ' ' + m[1] + (n && SY.st !== 'ok' && SY.st !== 'off' ? ' · ' + toBn(n) : ''); }
+  function schedSync(ms) { clearTimeout(syT); syT = setTimeout(syncNow, ms == null ? 1500 : ms); }
+  function getSb() {
+    if (sbc) return sbc; var c = conn(); if (!c.url || !c.key || !window.supabase || !window.supabase.createClient) return null;
+    sbc = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); return sbc;
+  }
+  async function syncNow() {
+    if (SY.busy) { schedSync(2000); return; }
+    var sb = getSb(); if (!sb) { setSt('off'); return; }
+    if (!navigator.onLine) { setSt('wait'); return; }
+    SY.busy = true; setSt('sync');
+    try {
+      flush();
+      var ss = await sb.auth.getSession(); var uid = ss.data && ss.data.session && ss.data.session.user && ss.data.session.user.id;
+      if (!uid) { setSt('off'); SY.busy = false; return; }
+      /* ১) ফোনের বদলগুলো ক্লাউডে পাঠাই */
+      var ids = Object.keys(SY.dirty), rows = [];
+      ids.forEach(function (id) {
+        var d = SY.dirty[id], o = d.kind === 'note' ? getN(id) : getF(id);
+        if (d.del || !o) rows.push({ id: id, user_id: uid, kind: d.kind, data: {}, updated: Date.now(), deleted: true });
+        else { var c = {}; for (var k in o) if (k[0] !== '_') c[k] = o[k]; rows.push({ id: id, user_id: uid, kind: d.kind, data: c, updated: d.kind === 'note' ? (o.updated || Date.now()) : Date.now(), deleted: false }); }
+      });
+      for (var i = 0; i < rows.length; i += 20) {
+        var r = await sb.from('mw_notes').upsert(rows.slice(i, i + 20), { onConflict: 'id' });
+        if (r.error) throw r.error;
+        rows.slice(i, i + 20).forEach(function (x) { if (SY.dirty[x.id]) delete SY.dirty[x.id]; });
+        kvSet('dirty', SY.dirty);
+      }
+      /* ২) ক্লাউডের নতুন বদলগুলো আনি */
+      var since = SY.last, got = 0, more = true;
+      while (more) {
+        var q = await sb.from('mw_notes').select('id,kind,data,updated,deleted').gt('updated', since).order('updated', { ascending: true }).limit(100);
+        if (q.error) throw q.error; var rs = q.data || [];
+        rs.forEach(function (x) {
+          if (x.updated > since) since = x.updated; if (SY.dirty[x.id]) return;
+          if (x.kind === 'folder') {
+            var f = getF(x.id);
+            if (x.deleted) { if (f) { FOLDERS.splice(FOLDERS.indexOf(f), 1); dbDel2('folders', x.id); got++; } }
+            else if (!f) { FOLDERS.push(x.data); dbRaw('folders', x.data); got++; } else { var ch = f.name !== x.data.name || f.color !== x.data.color; Object.assign(f, x.data); dbRaw('folders', f); if (ch) got++; }
+          } else {
+            var n = getN(x.id);
+            if (x.deleted) { if (n) { if (UI.cur === x.id) UI.cur = null; NOTES.splice(NOTES.indexOf(n), 1); dbDel2('notes', x.id); got++; } }
+            else if (!n) { x.data.tags = x.data.tags || []; NOTES.push(x.data); dbRaw('notes', x.data); got++; }
+            else if ((x.data.updated || 0) > n.updated) { if (UI.cur === x.id && $('#ebody') && document.activeElement === $('#ebody')) return; var nn = x.data; nn.tags = nn.tags || []; NOTES[NOTES.indexOf(n)] = nn; dbRaw('notes', nn); got++; }
+          }
+        });
+        more = rs.length === 100;
+      }
+      SY.last = since; kvSet('last', since);
+      if (got) { FOLDERS.sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); }); renderList(); if (UI.cur && getN(UI.cur) && document.activeElement !== $('#ebody') && document.activeElement !== $('#etitle')) renderEditor(); else if (UI.cur && !getN(UI.cur)) renderEditor(); }
+      setSt('ok');
+    } catch (e) {
+      console.warn(e); var msg = String((e && e.message) || e); setSt(/relation|does not exist|schema cache/i.test(msg) ? 'err' : (navigator.onLine ? 'err' : 'wait'));
+      if (/relation|does not exist|schema cache/i.test(msg)) toast(L('Run supabase/notes.sql once in Supabase', 'Supabase এ supabase/notes.sql একবার Run করুন')); else schedSync(20000);
+    }
+    SY.busy = false;
+  }
+  function dbDel2(st, id) { if (!DB) return; try { DB.transaction(st, 'readwrite').objectStore(st).delete(id); } catch (e) { } }
+  window.addEventListener('online', function () { schedSync(500); });
+  window.addEventListener('offline', function () { if (getSb()) setSt('wait'); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) schedSync(800); });
+  setInterval(function () { if (!document.hidden && getSb() && navigator.onLine && !SY.busy) syncNow(); }, 45000);
+
+  /* ================= অবস্থা ================= */
+  var NOTES = [], FOLDERS = [];
+  var UI = { f: 'all', q: '', view: lsGet('note_view', 'grid'), sort: lsGet('note_sort', 'upd'), cur: null, sel: [], tag: '' };
+  var COLORS = [
+    { k: '', n: L('Default', 'ডিফল্ট'), l: '', d: '' },
+    { k: 'y', n: L('Yellow', 'হলুদ'), l: '#fff4b8', d: '#4a4318' }, { k: 'o', n: L('Orange', 'কমলা'), l: '#ffd9b3', d: '#4d3319' },
+    { k: 'r', n: L('Red', 'লাল'), l: '#ffc9c9', d: '#4d2222' }, { k: 'p', n: L('Pink', 'গোলাপি'), l: '#ffd1ec', d: '#4a2240' },
+    { k: 'v', n: L('Purple', 'বেগুনি'), l: '#e2d4ff', d: '#35294f' }, { k: 'b', n: L('Blue', 'নীল'), l: '#cfe6ff', d: '#1f3550' },
+    { k: 'c', n: L('Teal', 'টিল'), l: '#c6f3ee', d: '#173f3b' }, { k: 'g', n: L('Green', 'সবুজ'), l: '#d3f5c9', d: '#26421f' },
+    { k: 'n', n: L('Grey', 'ধূসর'), l: '#e4e6ea', d: '#3a3d44' }
+  ];
+  var FCOL = ['#e5007d', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#6366f1', '#a855f7', '#64748b'];
+  function colHex(k) { for (var i = 0; i < COLORS.length; i++) if (COLORS[i].k === k) return (DARK ? COLORS[i].d : COLORS[i].l) || ''; return ''; }
+  function strip(html) { var d = document.createElement('div'); d.innerHTML = html || ''; $$('br,p,div,li,h1,h2,tr,blockquote', d).forEach(function (n) { n.insertAdjacentText('afterend', '\n'); }); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+  function getN(id) { for (var i = 0; i < NOTES.length; i++) if (NOTES[i].id === id) return NOTES[i]; return null; }
+  function getF(id) { for (var i = 0; i < FOLDERS.length; i++) if (FOLDERS[i].id === id) return FOLDERS[i]; return null; }
+  function newNote(o) { var t = Date.now(); var n = { id: uid(), title: '', html: '', text: '', folder: '', color: '', pin: false, arch: false, del: 0, tags: [], lock: '', created: t, updated: t }; for (var k in o) n[k] = o[k]; if (!n.text) n.text = strip(n.html); NOTES.unshift(n); dbPut('notes', n); return n; }
+  var saveT = null;
+  function touch(n, quiet) { n.updated = Date.now(); if (!quiet) { var w = $('#sv'); if (w) w.textContent = L('Saving…', 'সেভ হচ্ছে…'); } clearTimeout(saveT); saveT = setTimeout(flush, 350); }
+  function flush() { clearTimeout(saveT); saveT = null; var n = getN(UI.cur); if (n && $('#ebody')) syncBody(n); NOTES.forEach(function (x) { if (x._d) { x._d = false; var c = {}; for (var k in x) if (k[0] !== '_') c[k] = x[k]; dbPut('notes', c); } }); var w = $('#sv'); if (w) w.textContent = L('Saved ✓', 'সেভ হয়েছে ✓'); }
+  function dirty(n) { n._d = true; touch(n); }
+  function syncBody(n) {
+    var b = $('#ebody'); if (!b) return;
+    var h = b.innerHTML; if (h === '<br>') h = '';
+    if (h !== n.html) { n.html = h; n.text = strip(h); n._d = true; }
+  }
+
+  /* ================= ভিউ ================= */
+  var view = $('#view');
+  function tsFmt(t) { var d = new Date(t), n = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; }; if (d.toDateString() === n.toDateString()) return toBn(p(d.getHours()) + ':' + p(d.getMinutes())); var y = new Date(n - 864e5); if (d.toDateString() === y.toDateString()) return L('Yesterday', 'গতকাল'); return toBn(d.getDate() + '/' + (d.getMonth() + 1) + (d.getFullYear() !== n.getFullYear() ? '/' + String(d.getFullYear()).slice(2) : '')); }
+  function visible() {
+    var q = UI.q.trim().toLowerCase(), f = UI.f;
+    var r = NOTES.filter(function (n) {
+      if (f === 'trash') { if (!n.del) return false; } else if (n.del) return false;
+      else if (f === 'arch') { if (!n.arch) return false; }
+      else { if (n.arch) return false; if (f !== 'all' && f !== 'pin' && n.folder !== f) return false; if (f === 'pin' && !n.pin) return false; if (f === 'none' && n.folder) return false; }
+      if (UI.tag && n.tags.indexOf(UI.tag) < 0) return false;
+      if (q) { var hay = (n.title + ' ' + (n.lock ? '' : n.text) + ' ' + n.tags.join(' ')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    });
+    r.sort(function (a, b) { if (a.pin !== b.pin) return a.pin ? -1 : 1; if (UI.sort === 'title') return (a.title || '~').localeCompare(b.title || '~'); if (UI.sort === 'cre') return b.created - a.created; return b.updated - a.updated; });
+    return r;
+  }
+  function counts() { var c = { all: 0, pin: 0, arch: 0, trash: 0, none: 0 }; NOTES.forEach(function (n) { if (n.del) { c.trash++; return; } if (n.arch) { c.arch++; return; } c.all++; if (n.pin) c.pin++; if (!n.folder) c.none++; c[n.folder] = (c[n.folder] || 0) + 1; }); return c; }
+  function checkProg(h) { var d = document.createElement('div'); d.innerHTML = h || ''; var a = d.querySelectorAll('ul.cl>li'); if (!a.length) return null; var k = 0; a.forEach(function (x) { if (x.classList.contains('done')) k++; }); return [k, a.length]; }
+  function card(n) {
+    var bg = colHex(n.color), pr = n.lock ? null : checkProg(n.html), th = '';
+    if (!n.lock) { var m = /<img[^>]+src="(data:image[^"]+)"/.exec(n.html || ''); if (m) th = '<img class="th" src="' + m[1] + '" alt="">'; }
+    var f = n.folder && getF(n.folder);
+    return '<div class="nc' + (UI.sel.indexOf(n.id) >= 0 ? ' sel' : '') + '" data-id="' + n.id + '"' + (bg ? ' style="--nb:' + bg + '"' : '') + '>' + th + (n.pin ? ic('pin').replace('class="ic"', 'class="ic pin"') : '') +
+      (n.title ? '<h4>' + esc(n.title) + '</h4>' : '') +
+      (n.lock ? '<p>🔒 ' + L('Locked note', 'লক করা নোট') + '</p>' : (n.text ? '<p>' + esc(n.text.slice(0, 320)) + '</p>' : (n.title ? '' : '<p style="opacity:.6">' + L('Empty note', 'খালি নোট') + '</p>'))) +
+      (pr ? '<div class="prog"><b style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></b></div>' : '') +
+      (n.tags.length ? '<div class="tg">' + n.tags.slice(0, 4).map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="ft">' + (f ? '<span style="color:' + f.color + '">● ' + esc(f.name) + '</span>' : '') + (pr ? '<span>☑ ' + toBn(pr[0] + '/' + pr[1]) + '</span>' : '') + '<span style="margin-left:auto">' + tsFmt(n.updated) + '</span></div></div>';
+  }
+  function renderList() {
+    var c = counts(), list = visible();
+    var chips = [['all', L('All', 'সব'), '', c.all], ['pin', L('Pinned', 'পিন'), '', c.pin]];
+    FOLDERS.forEach(function (f) { chips.push([f.id, f.name, f.color, c[f.id] || 0]); });
+    if (FOLDERS.length) chips.push(['none', L('No folder', 'ফোল্ডার ছাড়া'), '', c.none]);
+    chips.push(['arch', L('Archive', 'আর্কাইভ'), '', c.arch], ['trash', L('Trash', 'ট্র্যাশ'), '', c.trash]);
+    var h = '<div class="nbar"><div class="sr">' + ic('search') + '<input class="inp" id="q" type="search" placeholder="' + L('Search notes…', 'নোট খুঁজুন…') + '" value="' + esc(UI.q) + '"></div>' +
+      '<button class="ibtn" id="bView" title="view">' + ic(UI.view === 'grid' ? 'list' : 'grid') + '</button><button class="ibtn" id="bSort" title="sort">' + ic('gear') + '</button></div>' +
+      '<div class="chips">' + chips.map(function (x) { return '<button class="fc' + (UI.f === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + (x[2] ? '<i style="--c:' + x[2] + '"></i>' : '') + esc(x[1]) + ' <small>' + toBn(x[3]) + '</small></button>'; }).join('') + '<button class="fc add" id="bFold">＋ ' + L('Folder', 'ফোল্ডার') + '</button></div>';
+    var tags = allTags(); if (tags.length) h += '<div class="chips" style="padding-top:0">' + tags.slice(0, 20).map(function (t) { return '<button class="fc' + (UI.tag === t ? ' on' : '') + '" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join('') + '</div>';
+    h += '<div class="nlist"><div class="ngrid' + (UI.view === 'list' ? ' list' : '') + '">';
+    if (!list.length) h += '<div class="empty">' + ic('note') + '<p>' + (UI.q ? L('Nothing found', 'কিছু পাওয়া যায়নি') : UI.f === 'trash' ? L('Trash is empty', 'ট্র্যাশ খালি') : L('No notes yet — tap + to write one', 'এখনো কোনো নোট নেই — + চেপে লিখুন')) + '</p></div>';
+    else {
+      var pinned = list.filter(function (n) { return n.pin; }), rest = list.filter(function (n) { return !n.pin; });
+      if (pinned.length && rest.length) h += '<div class="sec">' + L('Pinned', 'পিন করা') + '</div>' + pinned.map(card).join('') + '<div class="sec">' + L('Others', 'অন্যান্য') + '</div>' + rest.map(card).join('');
+      else h += list.map(card).join('');
+    }
+    h += '</div>' + (UI.f === 'trash' && c.trash ? '<div style="text-align:center;padding:14px"><button class="btn sm danger ghost" id="bEmpty">' + ic('trash') + L('Empty trash', 'ট্র্যাশ খালি করুন') + '</button><div style="font-size:.72rem;color:var(--muted);margin-top:6px">' + L('Notes are deleted after 30 days', '৩০ দিন পর নোট নিজে মুছে যায়') + '</div></div>' : '') + '</div>';
+    if (UI.f !== 'trash') h += '<button class="fab" id="bNew">' + ic('plus') + '</button>';
+    if (UI.sel.length) h = '<div class="selbar"><button class="ibtn" id="sX">' + ic('x') + '</button><b>' + toBn(UI.sel.length) + ' ' + L('selected', 'টি বাছাই') + '</b>' +
+      (UI.f === 'trash' ? '<button class="ibtn" id="sRes">' + ic('restore') + '</button><button class="ibtn" id="sDel">' + ic('trash') + '</button>' :
+        '<button class="ibtn" id="sPin">' + ic('pin') + '</button><button class="ibtn" id="sFol">' + ic('folder') + '</button><button class="ibtn" id="sArc">' + ic('arch') + '</button><button class="ibtn" id="sTr">' + ic('trash') + '</button>') + '</div>' + h;
+    var lp = $('#lp'); if (!lp) return; var sc = $('.nlist', lp); var top = sc ? sc.scrollTop : 0; var hadQ = document.activeElement && document.activeElement.id === 'q'; var pos = hadQ ? document.activeElement.selectionStart : 0;
+    lp.innerHTML = h; var s2 = $('.nlist', lp); if (s2) s2.scrollTop = top;
+    if (hadQ) { var qi = $('#q'); qi.focus(); try { qi.setSelectionRange(pos, pos); } catch (e) { } }
+  }
+  function allTags() { var m = {}; NOTES.forEach(function (n) { if (!n.del) n.tags.forEach(function (t) { m[t] = (m[t] || 0) + 1; }); }); return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }); }
+
+  function shell() {
+    view.innerHTML = '<div class="wrap"><div class="lp" id="lp"></div><div class="ep" id="ep"></div></div>';
+    renderList(); renderEditor();
+  }
+
+  /* ================= এডিটর ================= */
+  var TB = [
+    ['undo', 'undo', ic('undo')], ['redo', 'redo', ic('redo')], '|',
+    ['bold', 'B', 'B'], ['italic', 'I', '<i>I</i>'], ['underline', 'U', '<u>U</u>'], ['strike', 'S', '<s>S</s>'], ['hl', '', ic('hl')], '|',
+    ['h1', '', 'H1'], ['h2', '', 'H2'], ['p', '', '¶'], '|',
+    ['cl', '', ic('chk')], ['ul', '', ic('ul')], ['ol', '', ic('ol')], ['quote', '', '❝'], ['code', '', '‹›'], '|',
+    ['table', '', ic('table')], ['img', '', ic('img')], ['link', '', ic('link')], ['hr', '', '—'], ['clear', '', 'Tx']
+  ];
+  function renderEditor() {
+    var ep = $('#ep'); if (!ep) return; var n = getN(UI.cur);
+    if (!n) { ep.className = 'ep'; ep.style.removeProperty('--nb'); ep.innerHTML = '<div class="noedit desk">' + ic('note') + '</div>'; $('.noedit', ep).innerHTML = '<div>' + ic('note').replace('class="ic"', 'class="ic" style="width:60px;height:60px;opacity:.4"') + '<p>' + L('Select a note or create a new one', 'একটা নোট বাছাই করুন বা নতুন বানান') + '</p></div>'; return; }
+    ep.className = 'ep open'; var bg = colHex(n.color); if (bg) ep.style.setProperty('--nb', bg); else ep.style.removeProperty('--nb');
+    var f = n.folder && getF(n.folder), ro = !!n.del;
+    ep.innerHTML = '<div class="eb"><button class="ibtn back" id="eBack">' + ic('back') + '</button><div class="sp"></div>' +
+      (ro ? '<button class="btn sm" id="eRes">' + ic('restore') + L('Restore', 'ফিরিয়ে আনুন') + '</button><button class="ibtn" id="eDelF">' + ic('trash') + '</button>' :
+        '<button class="ibtn' + (n.pin ? ' on' : '') + '" id="ePin">' + ic('pin') + '</button><button class="ibtn" id="eCol">' + ic('pal') + '</button><button class="ibtn" id="eFol">' + ic('folder') + '</button><button class="ibtn" id="eMore">' + ic('more') + '</button>') + '</div>' +
+      '<input class="etitle" id="etitle" placeholder="' + L('Title', 'শিরোনাম') + '" value="' + esc(n.title) + '"' + (ro ? ' disabled' : '') + '>' +
+      '<div class="emeta">' + (f ? '<span class="pill" style="--c:' + f.color + '"><i></i>' + esc(f.name) + '</span>' : '') +
+      n.tags.map(function (t) { return '<span class="pill" data-rt="' + esc(t) + '">#' + esc(t) + (ro ? '' : ' ✕') + '</span>'; }).join('') +
+      (ro ? '' : '<input class="tagin" id="tagin" placeholder="+ ' + L('tag', 'ট্যাগ') + '" enterkeyhint="done" autocapitalize="none">') + '</div>' +
+      (ro ? '' : '<div class="rt" id="rt">' + TB.map(function (t) { return t === '|' ? '<span class="sep"></span>' : '<button data-cmd="' + t[0] + '" title="' + t[1] + '">' + t[2] + '</button>'; }).join('') + '</div>') +
+      '<div class="body" id="ebody" data-ph="' + L('Start writing…', 'লিখুন…') + '"' + (ro ? '' : ' contenteditable="true"') + ' spellcheck="true"></div>' +
+      '<div class="esb"><span id="wc"></span><span class="sp"></span><span id="sv">' + L('Edited ', 'পরিবর্তন ') + tsFmt(n.updated) + '</span></div>';
+    $('#ebody').innerHTML = n.html || ''; wc();
+  }
+  function wc() { var n = getN(UI.cur); if (!n || !$('#wc')) return; var t = (n.text || '').trim(); var w = t ? t.split(/\s+/).length : 0; $('#wc').textContent = toBn(w) + ' ' + L('words', 'শব্দ') + ' · ' + toBn(t.length) + ' ' + L('chars', 'অক্ষর'); }
+  function openNote(id, fresh) {
+    var n = getN(id); if (!n) return;
+    var go = function () { flush(); UI.cur = id; renderEditor(); renderList(); if (fresh) { var t = $('#etitle'); if (t) t.focus(); } };
+    if (n.lock && !n._ok) { askPin(L('Enter PIN', 'পিন দিন'), function (p) { return hashPin(p, n.id).then(function (h) { if (h === n.lock) { n._ok = true; return true; } return false; }); }).then(function (ok) { if (ok) go(); }); } else go();
+  }
+  function closeNote() { flush(); var n = getN(UI.cur); if (n) { n._ok = false; if (!n.title && !n.text && !/<img|<table/.test(n.html || '') && !n.del) { NOTES.splice(NOTES.indexOf(n), 1); dbDel('notes', n.id); } } UI.cur = null; renderEditor(); renderList(); }
+  /* edit commands */
+  function exec(c, v) { document.execCommand(c, false, v == null ? null : v); }
+  function selEl() { var s = getSelection(); if (!s.rangeCount) return null; var e = s.anchorNode; return e && (e.nodeType === 3 ? e.parentNode : e); }
+  function inCl() { var s = getSelection(); if (!s.rangeCount) return null; var e = s.anchorNode; e = e && (e.nodeType === 3 ? e.parentNode : e); return e && e.closest ? e.closest('ul.cl') : null; }
+  function cmd(c) {
+    var b = $('#ebody'); if (!b) return; b.focus();
+    var m = {
+      bold: ['bold'], italic: ['italic'], underline: ['underline'], strike: ['strikeThrough'], undo: ['undo'], redo: ['redo'], ul: ['insertUnorderedList'], ol: ['insertOrderedList'], hr: ['insertHorizontalRule'], clear: ['removeFormat']
+    };
+    if (m[c]) { if ((c === 'ul' || c === 'ol') && inCl()) { var u = inCl(); u.classList.remove('cl'); $$('li', u).forEach(function (l) { l.classList.remove('done'); }); if (c === 'ul') { onInput(); return; } } exec(m[c][0]); }
+    else if (c === 'h1' || c === 'h2' || c === 'p') { var cur = document.queryCommandValue('formatBlock').toLowerCase(); exec('formatBlock', cur === c ? 'p' : c); }
+    else if (c === 'quote') { var cq = document.queryCommandValue('formatBlock').toLowerCase(); exec('formatBlock', cq === 'blockquote' ? 'p' : 'blockquote'); }
+    else if (c === 'code') { var cc = document.queryCommandValue('formatBlock').toLowerCase(); exec('formatBlock', cc === 'pre' ? 'p' : 'pre'); }
+    else if (c === 'cl') { var u2 = inCl(); if (u2) { u2.classList.remove('cl'); $$('li', u2).forEach(function (l) { l.classList.remove('done'); }); exec('insertUnorderedList'); exec('insertUnorderedList'); } else { exec('insertUnorderedList'); var e3 = selEl(), u3 = e3 && e3.closest ? e3.closest('ul') : null; if (u3) u3.classList.add('cl'); } }
+    else if (c === 'hl') { var cols = ['#fff176', '#ffcc80', '#a5d6a7', '#80deea', '#f48fb1', 'transparent']; sheet(L('Highlight', 'হাইলাইট'), '<div class="sw">' + cols.map(function (x) { return '<button data-hl="' + x + '" style="--c:' + (x === 'transparent' ? 'var(--card)' : x) + '">' + (x === 'transparent' ? '✕' : '') + '</button>'; }).join('') + '</div>', function (r) { $$('[data-hl]', r).forEach(function (bt) { bt.onclick = function () { closeSheet(); b.focus(); restoreSel(); exec('hiliteColor', bt.dataset.hl); onInput(); }; }); }); return; }
+    else if (c === 'link') { saveSel(); sheet(L('Insert link', 'লিংক'), '<input class="inp" id="lkU" placeholder="https://" inputmode="url" autocapitalize="none"><button class="btn pri block" id="lkOk" style="margin-top:10px">' + L('Add', 'যোগ করুন') + '</button>', function (r) { $('#lkOk', r).onclick = function () { var u = $('#lkU').value.trim(); if (!u) return; if (!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; closeSheet(); b.focus(); restoreSel(); if (getSelection().isCollapsed) exec('insertHTML', '<a href="' + esc(u) + '">' + esc(u) + '</a>&nbsp;'); else exec('createLink', u); onInput(); }; }); return; }
+    else if (c === 'table') { saveSel(); sheet(L('Insert table', 'টেবিল'), '<div style="display:flex;gap:10px"><label class="fld" style="flex:1"><span>' + L('Rows', 'সারি') + '</span><input class="inp" id="tbR" type="number" value="3" min="1" max="30"></label><label class="fld" style="flex:1"><span>' + L('Columns', 'কলাম') + '</span><input class="inp" id="tbC" type="number" value="3" min="1" max="8"></label></div><button class="btn pri block" id="tbOk" style="margin-top:12px">' + L('Insert', 'বসান') + '</button>', function (r) { $('#tbOk', r).onclick = function () { var R = Math.min(30, Math.max(1, +$('#tbR').value || 3)), C = Math.min(8, Math.max(1, +$('#tbC').value || 3)), h = '<table><tbody>'; for (var i = 0; i < R; i++) { h += '<tr>'; for (var j = 0; j < C; j++) h += i === 0 ? '<th><br></th>' : '<td><br></td>'; h += '</tr>'; } h += '</tbody></table><p><br></p>'; closeSheet(); b.focus(); restoreSel(); exec('insertHTML', h); onInput(); }; }); return; }
+    else if (c === 'img') { saveSel(); $('#fImg').value = ''; $('#fImg').click(); return; }
+    onInput();
+  }
+  var savedRange = null;
+  function saveSel() { var s = getSelection(); if (s.rangeCount) savedRange = s.getRangeAt(0).cloneRange(); }
+  function restoreSel() { if (!savedRange) return; var s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
+  function onInput() { var n = getN(UI.cur); if (!n || n.del) return; syncBody(n); dirty(n); wc(); }
+  $('#fImg').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; var u = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var M = 1280, r = Math.min(1, M / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      var d = c.toDataURL('image/jpeg', 0.82), b = $('#ebody'); if (!b) return; b.focus(); restoreSel(); exec('insertHTML', '<img src="' + d + '" alt=""><p><br></p>'); onInput();
+    }; im.onerror = function () { toast(L('Could not read image', 'ছবি পড়া যায়নি')); }; im.src = u;
+  };
+  /* ইভেন্ট: নোট এডিটর */
+  document.addEventListener('mousedown', function (e) { if (e.target.closest('#rt button')) e.preventDefault(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var tb = t.closest('#rt button'); if (tb) { cmd(tb.dataset.cmd); return; }
+    var li = t.closest && t.closest('#ebody ul.cl>li');
+    if (li && $('#ebody').isContentEditable) { var r = li.getBoundingClientRect(); if (e.clientX - r.left < 32 && e.clientY - r.top < 34) { li.classList.toggle('done'); onInput(); e.preventDefault(); return; } }
+    var a = t.closest && t.closest('#ebody a'); if (a && !$('#ebody').isContentEditable) { window.open(a.href, '_blank'); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'ebody') { $$('#ebody ul.cl>li.done').forEach(function (l) { if (!l.textContent.trim()) l.classList.remove('done'); }); onInput(); }
+    else if (e.target.id === 'etitle') { var n = getN(UI.cur); if (n) { n.title = e.target.value; dirty(n); } }
+    else if (e.target.id === 'q') { UI.q = e.target.value; renderList(); }
+  });
+  document.addEventListener('paste', function (e) {
+    if (e.target.id !== 'ebody' && !e.target.closest('#ebody')) return;
+    var cd = e.clipboardData; if (!cd) return; e.preventDefault();
+    var items = cd.items || [], img = null; for (var i = 0; i < items.length; i++) if (items[i].type.indexOf('image') === 0) img = items[i].getAsFile();
+    if (img) { var dt = new DataTransfer(); dt.items.add(img); $('#fImg').files = dt.files; $('#fImg').onchange(); return; }
+    exec('insertText', cd.getData('text/plain'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.id === 'tagin' && (e.key === 'Enter' || e.key === ',')) { e.preventDefault(); addTag(e.target.value); }
+    if (e.target.id === 'ebody' && (e.ctrlKey || e.metaKey)) { var k = e.key.toLowerCase(); if (k === 's') { e.preventDefault(); flush(); toast(L('Saved', 'সেভ হয়েছে')); } }
+  });
+  document.addEventListener('focusout', function (e) { if (e.target.id === 'tagin' && e.target.value.trim()) addTag(e.target.value); });
+  function addTag(v) { var n = getN(UI.cur); if (!n) return; v = v.replace(/[#,]/g, '').trim().toLowerCase(); if (!v) return; if (n.tags.indexOf(v) < 0) n.tags.push(v); dirty(n); flush(); renderEditor(); renderList(); var t = $('#tagin'); if (t) t.focus(); }
+
+  /* ================= বাটন ক্লিক (লিস্ট ও টপ-বার) ================= */
+  document.addEventListener('click', function (e) {
+    var t = e.target, g = function (s) { return t.closest(s); }, b;
+    if ((b = g('.nc'))) {
+      var id = b.dataset.id;
+      if (UI.sel.length) { var i = UI.sel.indexOf(id); if (i >= 0) UI.sel.splice(i, 1); else UI.sel.push(id); renderList(); return; }
+      openNote(id); return;
+    }
+    if ((b = g('[data-f]'))) { UI.f = b.dataset.f; UI.tag = ''; UI.sel = []; renderList(); return; }
+    if ((b = g('[data-tag]'))) { UI.tag = UI.tag === b.dataset.tag ? '' : b.dataset.tag; renderList(); return; }
+    if ((b = g('[data-rt]'))) { var n0 = getN(UI.cur); if (n0 && !n0.del) { n0.tags = n0.tags.filter(function (x) { return x !== b.dataset.rt; }); dirty(n0); flush(); renderEditor(); renderList(); } return; }
+    var id2 = g('button,a') && g('button,a').id; if (!id2) return;
+    var n = getN(UI.cur);
+    switch (id2) {
+      case 'bNew': templates(); break;
+      case 'bView': UI.view = UI.view === 'grid' ? 'list' : 'grid'; lsSet('note_view', UI.view); renderList(); break;
+      case 'bSort': sheet(L('Sort by', 'সাজান'), [['upd', L('Last edited', 'সর্বশেষ এডিট')], ['cre', L('Date created', 'তৈরির তারিখ')], ['title', L('Title A–Z', 'শিরোনাম')]].map(function (x) { return '<button class="sh-row" data-sort="' + x[0] + '">' + (UI.sort === x[0] ? ic('check') : '<span style="width:20px"></span>') + x[1] + '</button>'; }).join(''), function (r) { $$('[data-sort]', r).forEach(function (bt) { bt.onclick = function () { UI.sort = bt.dataset.sort; lsSet('note_sort', UI.sort); closeSheet(); renderList(); }; }); }); break;
+      case 'bFold': folderSheet(); break;
+      case 'bEmpty': if (confirm(L('Delete all notes in trash forever?', 'ট্র্যাশের সব নোট চিরতরে মুছবেন?'))) { NOTES.filter(function (x) { return x.del; }).forEach(function (x) { dbDel('notes', x.id); }); NOTES = NOTES.filter(function (x) { return !x.del; }); renderList(); } break;
+      case 'eBack': closeNote(); break;
+      case 'ePin': n.pin = !n.pin; dirty(n); flush(); renderEditor(); renderList(); break;
+      case 'eCol': colorSheet(n); break;
+      case 'eFol': moveSheet([n.id]); break;
+      case 'eMore': moreSheet(n); break;
+      case 'eRes': n.del = 0; dirty(n); flush(); toast(L('Restored', 'ফিরিয়ে আনা হয়েছে')); UI.cur = null; renderEditor(); renderList(); break;
+      case 'eDelF': if (confirm(L('Delete forever?', 'চিরতরে মুছবেন?'))) { NOTES.splice(NOTES.indexOf(n), 1); dbDel('notes', n.id); UI.cur = null; renderEditor(); renderList(); } break;
+      case 'sX': UI.sel = []; renderList(); break;
+      case 'sPin': bulk(function (x) { x.pin = !x.pin; }); break;
+      case 'sFol': moveSheet(UI.sel.slice()); break;
+      case 'sArc': bulk(function (x) { x.arch = true; x.pin = false; }); toast(L('Archived', 'আর্কাইভ হয়েছে')); break;
+      case 'sTr': bulk(function (x) { x.del = Date.now(); x.pin = false; }); toast(L('Moved to trash', 'ট্র্যাশে গেছে')); break;
+      case 'sRes': bulk(function (x) { x.del = 0; }); break;
+      case 'sDel': if (confirm(L('Delete forever?', 'চিরতরে মুছবেন?'))) { UI.sel.forEach(function (i) { var x = getN(i); if (x) { NOTES.splice(NOTES.indexOf(x), 1); dbDel('notes', i); } }); UI.sel = []; renderList(); } break;
+    }
+  });
+  function bulk(fn) { UI.sel.forEach(function (i) { var x = getN(i); if (x) { fn(x); dirty(x); } }); flush(); UI.sel = []; renderList(); }
+  /* দীর্ঘ চাপে বাছাই */
+  (function () { var tm = null, moved = false; document.addEventListener('touchstart', function (e) { var c = e.target.closest('.nc'); moved = false; if (!c) return; tm = setTimeout(function () { if (!moved) { var id = c.dataset.id; if (UI.sel.indexOf(id) < 0) UI.sel.push(id); renderList(); if (navigator.vibrate) navigator.vibrate(15); c._lp = 1; window._lpAt = Date.now(); } }, 500); }, { passive: true }); document.addEventListener('touchmove', function () { moved = true; clearTimeout(tm); }, { passive: true }); document.addEventListener('touchend', function () { clearTimeout(tm); }); document.addEventListener('click', function (e) { if (window._lpAt && Date.now() - window._lpAt < 600 && e.target.closest('.nc')) { e.stopPropagation(); e.preventDefault(); window._lpAt = 0; } }, true); document.addEventListener('contextmenu', function (e) { if (e.target.closest('.nc')) e.preventDefault(); }); })();
+
+  /* ================= শীট ================= */
+  var sheetCb = null;
+  function sheet(title, html, after) {
+    var w = $('#sw'); $('#sheet').innerHTML = '<div class="sh-head"><b>' + esc(title) + '</b><button class="ibtn" id="shX">' + ic('x') + '</button></div><div class="sh-body" style="padding:4px 16px 18px">' + html + '</div>';
+    w.hidden = false; requestAnimationFrame(function () { w.classList.add('in'); }); $('#shX').onclick = closeSheet; if (after) after($('#sheet'));
+  }
+  function closeSheet() { var w = $('#sw'); w.classList.remove('in'); setTimeout(function () { if (!w.classList.contains('in')) w.hidden = true; }, 220); }
+  $('#sw').addEventListener('click', function (e) { if (e.target.id === 'sw') closeSheet(); });
+  function colorSheet(n) {
+    sheet(L('Note colour', 'নোটের রঙ'), '<div class="sw">' + COLORS.map(function (c) { return '<button data-c="' + c.k + '" class="' + (n.color === c.k ? 'on' : '') + '" title="' + c.n + '" style="--c:' + (colHex(c.k) || 'var(--card)') + '">' + (c.k === '' ? '∅' : '') + '</button>'; }).join('') + '</div>', function (r) { $$('[data-c]', r).forEach(function (b) { b.onclick = function () { n.color = b.dataset.c; dirty(n); flush(); closeSheet(); renderEditor(); renderList(); }; }); });
+  }
+  function moveSheet(ids) {
+    var h = '<button class="sh-row" data-m="">' + ic('note') + L('No folder', 'ফোল্ডার ছাড়া') + '</button>' + FOLDERS.map(function (f) { return '<button class="sh-row" data-m="' + f.id + '"><span style="width:14px;height:14px;border-radius:50%;background:' + f.color + ';flex:none"></span>' + esc(f.name) + '</button>'; }).join('') + '<button class="sh-row" id="mNew">' + ic('plus') + L('New folder…', 'নতুন ফোল্ডার…') + '</button>';
+    sheet(L('Move to folder', 'ফোল্ডারে সরান'), h, function (r) {
+      $$('[data-m]', r).forEach(function (b) { b.onclick = function () { ids.forEach(function (i) { var x = getN(i); if (x) { x.folder = b.dataset.m; dirty(x); } }); flush(); UI.sel = []; closeSheet(); renderEditor(); renderList(); }; });
+      $('#mNew', r).onclick = function () { var nm = prompt(L('Folder name', 'ফোল্ডারের নাম')); if (!nm || !nm.trim()) return; var f = { id: uid(), name: nm.trim(), color: FCOL[FOLDERS.length % FCOL.length] }; FOLDERS.push(f); dbPut('folders', f); ids.forEach(function (i) { var x = getN(i); if (x) { x.folder = f.id; dirty(x); } }); flush(); UI.sel = []; closeSheet(); renderEditor(); renderList(); };
+    });
+  }
+  function folderSheet() {
+    var h = FOLDERS.map(function (f) { return '<div class="sh-row" style="gap:8px"><button data-fc="' + f.id + '" style="width:26px;height:26px;border-radius:50%;background:' + f.color + ';flex:none"></button><b style="flex:1;font-weight:700">' + esc(f.name) + '</b><button class="ibtn" data-fr="' + f.id + '">' + ic('gear') + '</button><button class="ibtn" data-fd="' + f.id + '" style="color:var(--err)">' + ic('trash') + '</button></div>'; }).join('') +
+      '<div style="display:flex;gap:8px;margin-top:12px"><input class="inp" id="fnm" placeholder="' + L('New folder name', 'নতুন ফোল্ডারের নাম') + '"><button class="btn pri" id="fadd">' + L('Add', 'যোগ') + '</button></div>';
+    sheet(L('Folders', 'ফোল্ডার'), h, function (r) {
+      $('#fadd', r).onclick = function () { var v = $('#fnm').value.trim(); if (!v) return; var f = { id: uid(), name: v, color: FCOL[FOLDERS.length % FCOL.length] }; FOLDERS.push(f); dbPut('folders', f); folderSheet(); renderList(); };
+      $('#fnm', r).onkeydown = function (e) { if (e.key === 'Enter') $('#fadd').click(); };
+      $$('[data-fc]', r).forEach(function (b) { b.onclick = function () { var f = getF(b.dataset.fc); f.color = FCOL[(FCOL.indexOf(f.color) + 1) % FCOL.length]; dbPut('folders', f); folderSheet(); renderList(); }; });
+      $$('[data-fr]', r).forEach(function (b) { b.onclick = function () { var f = getF(b.dataset.fr), v = prompt(L('Rename folder', 'নতুন নাম'), f.name); if (v && v.trim()) { f.name = v.trim(); dbPut('folders', f); folderSheet(); renderList(); renderEditor(); } }; });
+      $$('[data-fd]', r).forEach(function (b) { b.onclick = function () { var f = getF(b.dataset.fd); if (!confirm(L('Delete this folder? Notes stay (no folder).', 'ফোল্ডার মুছবেন? নোটগুলো থাকবে (ফোল্ডার ছাড়া)।'))) return; FOLDERS.splice(FOLDERS.indexOf(f), 1); dbDel('folders', f.id); NOTES.forEach(function (x) { if (x.folder === f.id) { x.folder = ''; dirty(x); } }); flush(); if (UI.f === f.id) UI.f = 'all'; folderSheet(); renderList(); renderEditor(); }; });
+      var tip = document.createElement('div'); tip.style.cssText = 'font-size:.74rem;color:var(--muted);margin-top:10px'; tip.textContent = L('Tap the colour dot to change colour.', 'রঙ বদলাতে রঙের গোল বোতামে চাপুন।'); r.querySelector('.sh-body').appendChild(tip);
+    });
+  }
+  function moreSheet(n) {
+    var rows = [
+      ['arch', n.arch ? L('Unarchive', 'আর্কাইভ থেকে বের করুন') : L('Archive', 'আর্কাইভ'), 'arc'], ['lock', n.lock ? L('Remove lock', 'লক খুলে ফেলুন') : L('Lock with PIN', 'পিন দিয়ে লক'), 'lock'],
+      ['copy', L('Duplicate', 'কপি বানান'), 'dup'], ['share', L('Share', 'শেয়ার'), 'share'], ['dl', L('Export as text', 'টেক্সট ফাইল'), 'txt'], ['note', L('Print / save PDF', 'প্রিন্ট / PDF'), 'prn'], ['trash', L('Move to trash', 'ট্র্যাশে পাঠান'), 'del', 1]
+    ];
+    sheet(L('More', 'আরও'), rows.map(function (r) { return '<button class="sh-row' + (r[3] ? ' dg' : '') + '" data-a="' + r[2] + '">' + ic(r[0]) + r[1] + '</button>'; }).join(''), function (sh) {
+      $$('[data-a]', sh).forEach(function (b) {
+        b.onclick = function () {
+          var a = b.dataset.a; closeSheet(); flush();
+          if (a === 'arc') { n.arch = !n.arch; n.pin = false; dirty(n); flush(); toast(n.arch ? L('Archived', 'আর্কাইভ হয়েছে') : L('Unarchived', 'ফিরেছে')); closeNote(); }
+          else if (a === 'del') { n.del = Date.now(); n.pin = false; dirty(n); flush(); toast(L('Moved to trash', 'ট্র্যাশে গেছে')); closeNote(); }
+          else if (a === 'dup') { var d = newNote({ title: (n.title || '') + ' ' + L('(copy)', '(কপি)'), html: n.html, folder: n.folder, color: n.color, tags: n.tags.slice() }); toast(L('Duplicated', 'কপি হয়েছে')); renderList(); }
+          else if (a === 'share') { var tx = (n.title ? n.title + '\n\n' : '') + n.text; if (navigator.share) navigator.share({ title: n.title || 'Note', text: tx }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast(L('Copied', 'কপি হয়েছে')); }); }
+          else if (a === 'txt') { download((n.title || 'note').replace(/[^\wঀ-৿ -]/g, '') + '.txt', (n.title ? n.title + '\n\n' : '') + n.text, 'text/plain'); }
+          else if (a === 'prn') { var w = window.open('', '_blank'); if (!w) { toast(L('Popup blocked', 'পপআপ বন্ধ')); return; } w.document.write('<!doctype html><meta charset=utf-8><title>' + esc(n.title) + '</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;line-height:1.6}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px}ul.cl{list-style:none}ul.cl li:before{content:"☐ "}ul.cl li.done:before{content:"☑ "}</style><h1>' + esc(n.title) + '</h1>' + n.html); w.document.close(); setTimeout(function () { w.print(); }, 400); }
+          else if (a === 'lock') {
+            if (n.lock) { askPin(L('Enter PIN to unlock', 'খুলতে পিন দিন'), function (p) { return hashPin(p, n.id).then(function (h) { return h === n.lock; }); }).then(function (ok) { if (ok) { n.lock = ''; dirty(n); flush(); toast(L('Lock removed', 'লক খোলা হয়েছে')); renderEditor(); renderList(); } }); }
+            else { askPin(L('Set a 4-digit PIN', '৪ সংখ্যার পিন দিন'), null, true).then(function (p) { if (p) hashPin(p, n.id).then(function (h) { n.lock = h; n._ok = true; dirty(n); flush(); toast(L('Locked 🔒', 'লক হয়েছে 🔒')); renderList(); }); }); }
+          }
+        };
+      });
+    });
+  }
+  function download(name, data, type) { var u = URL.createObjectURL(new Blob([data], { type: type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000); }
+  /* পিন */
+  function hashPin(p, salt) { var d = new TextEncoder().encode('mwnote|' + salt + '|' + p); if (!window.crypto || !crypto.subtle) { var h = 0; for (var i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return Promise.resolve('x' + h); } return crypto.subtle.digest('SHA-256', d).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }); }
+  function askPin(title, verify, setMode) {
+    return new Promise(function (res) {
+      var v = '', first = null, done = false;
+      function paint(msg) {
+        $('#sheet').innerHTML = '<div class="sh-head"><b>' + esc(first ? L('Confirm PIN', 'আবার দিন') : title) + '</b><button class="ibtn" id="shX">' + ic('x') + '</button></div><div class="sh-body" style="padding:4px 16px 18px"><div class="pin-dots">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < v.length ? 'f' : '') + '"></i>'; }).join('') + '</div><div style="text-align:center;color:var(--err);min-height:20px;font-weight:600;font-size:.85rem">' + (msg || '') + '</div><div class="pin-pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return k === '' ? '<span></span>' : '<button data-k="' + k + '">' + k + '</button>'; }).join('') + '</div></div>';
+        $('#shX').onclick = function () { fin(null); };
+        $$('[data-k]').forEach(function (b) { b.onclick = function () { var k = b.dataset.k; if (k === '⌫') v = v.slice(0, -1); else if (v.length < 4) v += k; paint(); if (v.length === 4) setTimeout(step, 120); }; });
+      }
+      function fin(x) { if (done) return; done = true; closeSheet(); res(x); }
+      function step() {
+        if (setMode) { if (!first) { first = v; v = ''; paint(); } else if (first === v) fin(v); else { first = null; v = ''; paint(L('PINs did not match', 'মিলেনি, আবার দিন')); } }
+        else Promise.resolve(verify(v)).then(function (ok) { if (ok) fin(true); else { v = ''; paint(L('Wrong PIN', 'ভুল পিন')); } });
+      }
+      $('#sw').hidden = false; requestAnimationFrame(function () { $('#sw').classList.add('in'); }); paint();
+    });
+  }
+  /* ================= টেমপ্লেট ================= */
+  function cl(items) { return '<ul class="cl">' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function tbl(rows, cols, head) { var h = '<table><tbody>'; for (var i = 0; i < rows; i++) { h += '<tr>'; for (var j = 0; j < cols; j++) h += (i === 0 ? '<th>' + (head[j] || '') + '</th>' : '<td><br></td>'); h += '</tr>'; } return h + '</tbody></table><p><br></p>'; }
+  function templates() {
+    var D = new Date(), ds = toBn(D.getDate() + '/' + (D.getMonth() + 1) + '/' + D.getFullYear());
+    var T = [
+      ['📝', L('Blank note', 'খালি নোট'), L('Start writing', 'সাদা পাতা'), {}],
+      ['☑️', L('Checklist', 'চেকলিস্ট'), L('Tick items off', 'টিক দিয়ে কাজ'), { title: '', html: cl(['<br>']) }],
+      ['🛒', L('Shopping list', 'বাজারের তালিকা'), L('Items to buy', 'কেনার জিনিস'), { title: L('Shopping list', 'বাজারের তালিকা'), html: cl(['<br>']), color: 'g' }],
+      ['🧾', L('Order form', 'অর্ডার ফর্ম'), L('Customer, items, total', 'কাস্টমার, আইটেম, মোট'), { title: L('Order form', 'অর্ডার ফর্ম') + ' — ' + ds, color: 'y', html: '<p><b>' + L('Customer', 'কাস্টমার') + ':</b> </p><p><b>' + L('Phone', 'ফোন') + ':</b> </p><p><b>' + L('Address', 'ঠিকানা') + ':</b> </p><p><b>' + L('Delivery date', 'ডেলিভারির তারিখ') + ':</b> </p>' + tbl(5, 4, [L('Item', 'আইটেম'), L('Qty', 'পরিমাণ'), L('Rate', 'দর'), L('Amount', 'টাকা')]) + '<p><b>' + L('Total', 'মোট') + ':</b> </p><p><b>' + L('Advance', 'অগ্রিম') + ':</b> </p><p><b>' + L('Due', 'বাকি') + ':</b> </p>' + cl([L('Confirmed', 'কনফার্ম'), L('Delivered', 'ডেলিভারি হয়েছে'), L('Payment received', 'টাকা পেয়েছি')]) }],
+      ['🗓️', L('Meeting notes', 'মিটিং নোট'), L('Agenda, decisions, tasks', 'এজেন্ডা, সিদ্ধান্ত, কাজ'), { title: L('Meeting', 'মিটিং') + ' — ' + ds, color: 'b', html: '<p><b>' + L('Attendees', 'উপস্থিত') + ':</b> </p><h2>' + L('Agenda', 'এজেন্ডা') + '</h2><ul><li><br></li></ul><h2>' + L('Decisions', 'সিদ্ধান্ত') + '</h2><ul><li><br></li></ul><h2>' + L('Action items', 'করণীয়') + '</h2>' + cl(['<br>']) }],
+      ['📔', L('Daily diary', 'দিনলিপি'), L('Today’s journal', 'আজকের দিন'), { title: L('Diary', 'দিনলিপি') + ' — ' + ds, color: 'p', html: '<h2>' + L('Today', 'আজ') + '</h2><p><br></p><h2>' + L('Grateful for', 'কৃতজ্ঞ') + '</h2><p><br></p><h2>' + L('Tomorrow', 'আগামীকাল') + '</h2>' + cl(['<br>']) }],
+      ['💰', L('Expense log', 'খরচের খাতা'), L('Date, item, amount', 'তারিখ, বিষয়, টাকা'), { title: L('Expenses', 'খরচ') + ' — ' + ds, color: 'o', html: tbl(8, 3, [L('Date', 'তারিখ'), L('Details', 'বিবরণ'), L('Amount', 'টাকা')]) + '<p><b>' + L('Total', 'মোট') + ':</b> </p>' }],
+      ['📋', L('Project plan', 'প্রজেক্ট প্ল্যান'), L('Goal, tasks, deadline', 'লক্ষ্য, কাজ, সময়সীমা'), { title: L('Project', 'প্রজেক্ট'), color: 'v', html: '<p><b>' + L('Goal', 'লক্ষ্য') + ':</b> </p><p><b>' + L('Deadline', 'শেষ তারিখ') + ':</b> </p><h2>' + L('Tasks', 'কাজ') + '</h2>' + cl(['<br>']) + '<h2>' + L('Notes', 'নোট') + '</h2><p><br></p>' }]
+    ];
+    sheet(L('New note', 'নতুন নোট'), '<div class="tpl">' + T.map(function (t, i) { return '<button data-t="' + i + '"><span>' + t[0] + '</span>' + t[1] + '<small>' + t[2] + '</small></button>'; }).join('') + '</div>', function (r) {
+      $$('[data-t]', r).forEach(function (b) { b.onclick = function () { var o = T[+b.dataset.t][3], f = (UI.f !== 'all' && UI.f !== 'pin' && UI.f !== 'arch' && UI.f !== 'trash' && UI.f !== 'none') ? UI.f : ''; var n = newNote({ title: o.title || '', html: o.html || '', color: o.color || '', folder: f, pin: UI.f === 'pin' }); closeSheet(); setTimeout(function () { UI.cur = n.id; renderEditor(); renderList(); var bd = $('#ebody'); if (o.html && !o.title) { bd.focus(); } else { $('#etitle').focus(); } }, 120); }; });
+    });
+  }
+  /* ================= মেনু, ব্যাকআপ ================= */
+  function menu() {
+    var rows = [['dl', L('Backup all notes (JSON)', 'সব নোটের ব্যাকআপ (JSON)'), 'bk'], ['ul2', L('Restore from backup', 'ব্যাকআপ থেকে ফিরিয়ে আনুন'), 'rs'], ['folder', L('Manage folders', 'ফোল্ডার ম্যানেজ'), 'fo'], ['trash', L('Empty trash', 'ট্র্যাশ খালি করুন'), 'et']];
+    sheet(L('My Note', 'মাই নোট'), rows.map(function (r) { return '<button class="sh-row" data-a="' + r[2] + '">' + ic(r[0]) + r[1] + '</button>'; }).join('') + '<div style="font-size:.76rem;color:var(--muted);padding:10px 4px">' + L('Notes are stored on this device only. Take a backup regularly.', 'নোট শুধু এই ফোনেই জমা থাকে। মাঝে মাঝে ব্যাকআপ রাখুন।') + '</div>', function (sh) {
+      $$('[data-a]', sh).forEach(function (b) {
+        b.onclick = function () {
+          var a = b.dataset.a; closeSheet(); flush();
+          if (a === 'bk') { var d = new Date(); download('my-notes-backup-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '.json', JSON.stringify({ app: 'mw-notes', v: 1, folders: FOLDERS, notes: NOTES.map(function (x) { var c = {}; for (var k in x) if (k[0] !== '_') c[k] = x[k]; return c; }) }), 'application/json'); toast(L('Backup saved', 'ব্যাকআপ হয়েছে')); }
+          else if (a === 'rs') { $('#fImp').value = ''; $('#fImp').click(); }
+          else if (a === 'fo') setTimeout(folderSheet, 260);
+          else if (a === 'et') { UI.f = 'trash'; renderList(); }
+        };
+      });
+    });
+  }
+  $('#fImp').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; var r = new FileReader();
+    r.onload = function () { try { var j = JSON.parse(r.result); if (!j.notes) throw 0; var k = 0; (j.folders || []).forEach(function (x) { if (!getF(x.id)) { FOLDERS.push(x); dbPut('folders', x); } }); j.notes.forEach(function (x) { var o = getN(x.id); if (!o) { NOTES.push(x); dbPut('notes', x); k++; } else if ((x.updated || 0) > o.updated) { NOTES[NOTES.indexOf(o)] = x; dbPut('notes', x); k++; } }); renderList(); toast(toBn(k) + ' ' + L('notes restored', 'টি নোট ফিরেছে')); } catch (e) { toast(L('Invalid backup file', 'ব্যাকআপ ফাইলটি ঠিক নয়')); } };
+    r.readAsText(f);
+  };
+  /* ================= শুরু ================= */
+  $('#tBack').innerHTML = ic('back'); $('#tBrand').innerHTML = '<span class="logo" style="display:none"></span>'; $('#tBrand').style.display = 'none';
+  $('#tTitle').textContent = L('My Note', 'মাই নোট'); $('#tSub').textContent = synLabel();
+  $('#tMore').innerHTML = ic('more'); $('#tMore').onclick = menu;
+  document.title = L('My Note', 'মাই নোট') + ' · My Workspace';
+  window.addEventListener('beforeunload', flush); window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+  history.replaceState({ n: 0 }, ''); window.addEventListener('popstate', function () { if (UI.cur && innerWidth < 900) { closeNote(); history.pushState({ n: 1 }, ''); } });
+  var _open = openNote; // মোবাইলে ব্যাক বাটনে এডিটর বন্ধ
+  openNote = function (id, f) { _open(id, f); if (innerWidth < 900) history.pushState({ n: 1 }, ''); };
+  dbOpen().then(function () { return Promise.all([dbAll('notes'), dbAll('folders')]); }).then(function (r) {
+    NOTES = r[0]; FOLDERS = r[1].sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); });
+    var cut = Date.now() - 30 * 864e5; NOTES = NOTES.filter(function (n) { if (n.del && n.del < cut) { dbDel('notes', n.id); return false; } return true; });
+    NOTES.forEach(function (n) { n.tags = n.tags || []; });
+    shell();
+    Promise.all([kvGet('dirty'), kvGet('last')]).then(function (v) { SY.dirty = v[0] || {}; SY.last = v[1] || 0; if (getSb()) { setSt(navigator.onLine ? 'sync' : 'wait'); schedSync(600); } });
+    if (mem) toast(L('Storage unavailable — notes will not be saved', 'স্টোরেজ চালু নেই — নোট সেভ হবে না'));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
+  });
+  /* অফলাইন + ইনস্টল */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+  var dip = null, ib = $('#instBar');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dip = e; if (lsGet('note_inst_x', 0)) return; ib.hidden = false; ib.innerHTML = '<span>' + L('Install My Note — opens without login, works offline', 'মাই নোট ইনস্টল করুন — লগইন ছাড়া খোলে, অফলাইনে চলে') + '</span><button class="btn sm pri" id="ibY">' + L('Install', 'ইনস্টল') + '</button><button class="ibtn" id="ibN">' + ic('x') + '</button>'; $('#ibY').onclick = function () { dip.prompt(); ib.hidden = true; }; $('#ibN').onclick = function () { ib.hidden = true; lsSet('note_inst_x', 1); }; });
+})();
+</script>
+</body>
+</html>

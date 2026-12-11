@@ -33,7 +33,8 @@ const IC = {
 function avatarSrc() { return (MW.profile && MW.profile.avatar_url) || './assets/img/icon-192.png'; }
 function topBar(loggedIn) {
   const lang = `<button type="button" class="chip" id="tLang">${MW.lang === 'bn' ? 'EN' : 'বাং'}</button>`;
-  $('topAct').innerHTML = lang + (loggedIn ? `${isAdm() ? `<a class="chip" href="./app.html#/settings" title="${L('Settings', 'সেটিংস')}">${IC.gear}</a>` : ''}<button type="button" class="chip" id="tMenu" title="${L('Menu', 'মেনু')}"><img class="av-s" src="${esc(avatarSrc())}" alt="">${IC.more}</button>` : '');
+  const calc = loggedIn ? '' : `<a class="chip" href="./apps/calculator/" title="${L('Calculator — no login needed', 'ক্যালকুলেটর — লগইন লাগে না')}">🧮 ${L('Calculator', 'ক্যালকুলেটর')}</a>`;
+  $('topAct').innerHTML = calc + lang + (loggedIn ? `${isAdm() ? `<a class="chip" href="./app.html#/settings" title="${L('Settings', 'সেটিংস')}">${IC.gear}</a>` : ''}<button type="button" class="chip" id="tMenu" title="${L('Menu', 'মেনু')}"><img class="av-s" src="${esc(avatarSrc())}" alt="">${IC.more}</button>` : '');
   $('tLang').onclick = () => { setLang(MW.lang === 'bn' ? 'en' : 'bn'); location.reload(); };
   if (loggedIn) $('tMenu').onclick = (e) => { e.stopPropagation(); menu(); };
 }
@@ -181,4 +182,7 @@ async function start() {
     console.error(e); topBar(false); show('vAuth'); go('login'); msg(errText(e), 'bad');
   }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // ক্যালকুলেটর লগইন ছাড়াই অফলাইনে চলার জন্য: হোম একবার খুললেই ওটার ফাইল ফোনে নেমে যায়
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./apps/calculator/sw.js', { scope: './apps/calculator/' }).catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./apps/notes/sw.js', { scope: './apps/notes/' }).catch(() => {});
 })();

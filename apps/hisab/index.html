@@ -365,7 +365,7 @@
     $('#bPlus').onclick = addAction; $('#bMore').onclick = function (e) { e.preventDefault(); moreMenu(); };
     $('#fab').innerHTML = ic('plus') + '<span>' + esc(h === 'people' ? L('New name', 'নতুন নাম') : L('New entry', 'নতুন লেনদেন')) + '</span>'; $('#fab').onclick = addAction;
     var lb = '';
-    if (mode === 'local') lb = '<div class="localbar">' + ic('info') + '<span>' + L('Local mode: data is saved only in this browser.', 'লোকাল মোড: ডাটা শুধু এই ব্রাউজারে সেভ হচ্ছে।') + '</span><a href="../../app.html#/settings/connection">' + L('Connect Supabase', 'Supabase যুক্ত করুন') + '</a></div>';
+    
     $('#localBar').innerHTML = lb;
   }
   function setTop(title, sub, acts) { $('#tTitle').textContent = title; $('#tSub').textContent = sub || ''; $('#tActs').innerHTML = acts || ''; document.title = (title === APPNAME() ? title : title + ' · ' + APPNAME()); }
@@ -401,7 +401,7 @@
   /* ---------- সব খাতা ---------- */
   function viewBooks() {
     var first = ((profile && profile.full_name) || '').trim().split(/\s+/)[0];
-    setTop(APPNAME(), L('All my accounts, kept separately', 'আমার সব হিসাব আলাদা আলাদা খাতায়'));
+    setTop(APPNAME(), '');
     var ev = everyone(), books = Array.from(S.books.values()), lastTx = {};
     S.txns.forEach(function (t) { var k = t.updated_at || ''; if (!lastTx[t.parent_id] || lastTx[t.parent_id] < k) lastTx[t.parent_id] = k; });
     books.sort(function (a, b) { return (lastTx[b.id] || b.updated_at || '').localeCompare(lastTx[a.id] || a.updated_at || ''); });
@@ -410,10 +410,9 @@
     h += '<div class="hero ' + (net > 0 ? 'good' : net < 0 ? 'bad' : '') + '"><div class="hero-l"><small>' + (first ? esc(first) + ' · ' : '') + L('Net position', 'সব মিলিয়ে অবস্থা') + '</small><div class="big">' + money(Math.abs(net)) + '</div><div class="hchips"><span>' +
       (net > 0 ? L('I will receive in total', 'মোট আমি পাবো') : net < 0 ? L('I have to pay in total', 'মোট আমাকে দিতে হবে') : L('Everything is settled', 'সব হিসাব সমান')) + '</span><span>💵 ' + L('Cash in hand', 'হাতে আছে') + ' <b>' + money(ev.cash) + '</b></span></div></div>' +
       '</div>';
-    h += '<div class="kpis">' + kpi('green', L('I will receive', 'আমি পাবো'), money(ev.get), '', '#/people') + kpi('red', L('I have to pay', 'আমি দেবো'), money(ev.give), '', '#/people') +
-      kpi('blue', L('Cash in hand', 'হাতে আছে'), money(ev.cash)) + kpi('purple', L('Ledgers', 'খাতা'), dg(books.length), dg(S.parties.size) + ' ' + L('people', 'জন লোক')) + '</div>';
+    h += '<div class="kpis">' + kpi('green', L('I will receive', 'আমি পাবো'), money(ev.get), '', '#/people') + kpi('red', L('I have to pay', 'আমি দেবো'), money(ev.give), '', '#/people') + '</div>';
     h += '<div class="sec-h"><h2>' + L('My ledgers', 'আমার খাতা') + '</h2><button class="linkbtn" data-newbook>＋ ' + L('New ledger', 'নতুন খাতা') + '</button></div>';
-    if (!books.length) h += emptyBox('folder', L('No ledger yet', 'এখনো কোনো খাতা নেই'), L('Open a separate ledger for each purpose, like “Office project”, “Family expenses” or “Friends picnic”.', 'যেমন “অফিস প্রজেক্ট”, “বাড়ির খরচ”, “বন্ধুদের পিকনিক” — প্রতিটার জন্য আলাদা খাতা খুলুন।'), '<button class="btn pri" data-newbook>' + ic('plus') + L('Open first ledger', 'প্রথম খাতা খুলুন') + '</button>');
+    if (!books.length) h += emptyBox('folder', L('No ledger yet', 'এখনো কোনো খাতা নেই'), '', '<button class="btn pri" data-newbook>' + ic('plus') + L('Open first ledger', 'প্রথম খাতা খুলুন') + '</button>');
     else h += '<div class="apps grid">' + books.map(function (b) {
       var k = calc(b), tag = '';
       if (k.owner !== 'self') tag = k.ownerDue > 0 ? '<span class="tag get">' + esc(L(pname(k.owner) + ' owes me ', pname(k.owner) + ' এর কাছে পাবো ')) + money(k.ownerDue) + '</span>' : k.ownerDue < 0 ? '<span class="tag owe">' + esc(L('I owe ' + pname(k.owner) + ' ', pname(k.owner) + ' পাবে ')) + money(-k.ownerDue) + '</span>' : k.tx.length ? '<span class="tag even">' + L('Settled', 'হিসাব সমান') + '</span>' : '';
@@ -442,10 +441,6 @@
     var lend = 0; Object.keys(k.rec).forEach(function (p) { if (p !== k.owner && k.rec[p] < 0) lend -= k.rec[p]; });
     h += '<div class="kpis">' + (k.owner !== 'self' ? kpi('green', L('Received from ' + on, on + ' থেকে পেয়েছি'), money(k.c[k.owner] || 0)) : kpi('green', L('Money received', 'মোট পেলাম'), money(k.IN))) +
       kpi('blue', L('From my pocket', 'নিজের পকেট থেকে'), money(k.self)) + kpi('red', L('Loans — others get', 'ধার — অন্যরা পাবে'), money(lend)) + kpi('orange', L('Money given', 'মোট দিলাম'), money(k.OUT)) + '</div>';
-    if (k.owner !== 'self' && k.tx.length) {
-      h += '<div class="explain">' + L('How it adds up: total expense ' + money(k.E) + ' − paid by ' + on + ' ' + money(k.c[k.owner] || 0) + ' = ' + (k.ownerDue >= 0 ? on + ' owes me ' + money(k.ownerDue) : 'I owe ' + on + ' ' + money(-k.ownerDue)) + (k.self > 0 ? '. Of this, ' + money(k.self) + ' came from my own pocket' : '') + (lend > 0 ? ', and ' + money(lend) + ' of loans are to be repaid' : '') + '.',
-        'হিসাব: মোট খরচ ' + money(k.E) + ' − ' + on + ' দিয়েছে ' + money(k.c[k.owner] || 0) + ' = ' + (k.ownerDue >= 0 ? on + ' এর কাছে পাওনা ' + money(k.ownerDue) : on + ' এর টাকা আমার কাছে ' + money(-k.ownerDue)) + (k.self > 0 ? '। এর মধ্যে নিজের পকেটের ' + money(k.self) : '') + (lend > 0 ? ', ধার শোধ করতে হবে ' + money(lend) : '') + '।') + '</div>';
-    }
     var ps = Object.keys(k.rec).filter(function (p) { return k.rec[p] || p === k.owner; }).sort(function (a, b) { return Math.abs(k.rec[b]) - Math.abs(k.rec[a]); });
     if (ps.length) {
       h += '<div class="sec-h"><h2>' + L('Who owes whom', 'কার সাথে কত') + '</h2></div><div class="recent who">' + ps.map(function (p) {
@@ -462,7 +457,7 @@
     h += '<div class="sec-h"><h2>' + L('Entries', 'লেনদেন') + ' <span class="muted small">' + dg(k.tx.length) + '</span></h2><button class="linkbtn" id="csv">' + L('⬇ Download CSV', '⬇ CSV নামান') + '</button></div>';
     h += '<div class="tools"><div class="chips">' + [['all', L('All', 'সব')], ['exp', L('Expense', 'খরচ')], ['in', L('Received', 'পেলাম')], ['out', L('Given', 'দিলাম')]].map(function (x) { return '<button class="chip' + (F.type === x[0] ? ' on' : '') + '" data-ft="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="searchbox">' + ic('search') + '<input class="inp" id="fq" placeholder="' + esc(L('Search…', 'খুঁজুন…')) + '" value="' + esc(F.q) + '"></div></div>';
-    if (!k.tx.length) h += emptyBox('receipt', L('No entries yet', 'এখনো কোনো লেনদেন নেই'), L('Tap “New entry” and write your first transaction.', '“নতুন লেনদেন” চেপে প্রথম হিসাবটা লিখুন।'), '<button class="btn pri" data-newtx>' + ic('plus') + L('New entry', 'নতুন লেনদেন') + '</button>');
+    if (!k.tx.length) h += emptyBox('receipt', L('No entries yet', 'এখনো কোনো লেনদেন নেই'), '', '<button class="btn pri" data-newtx>' + ic('plus') + L('New entry', 'নতুন লেনদেন') + '</button>');
     else if (!list.length) h += emptyBox('search', L('Nothing found', 'কিছু পাওয়া যায়নি'), '');
     else {
       var cur = null, groups = {}, out = '<div class="recent">';
@@ -481,7 +476,7 @@
     all.sort(function (a, b) { return Math.abs(ev.g[b.id] || 0) - Math.abs(ev.g[a.id] || 0); });
     var h = '<div class="pad narrow"><div class="kpis two">' + kpi('green', L('I will receive', 'আমি পাবো'), money(ev.get)) + kpi('red', L('I have to pay', 'আমি দেবো'), money(ev.give)) + '</div>';
     h += '<div class="tools"><div class="searchbox">' + ic('search') + '<input class="inp" id="pq" placeholder="' + esc(L('Search name or phone…', 'নাম বা ফোন খুঁজুন…')) + '" value="' + esc(F.pq) + '"></div><button class="btn pri sm" data-newperson>' + ic('plus') + L('New name', 'নতুন নাম') + '</button></div>';
-    if (!S.parties.size) h += emptyBox('users', L('Nobody in the list yet', 'তালিকায় এখনো কেউ নেই'), L('Type a new name while writing an entry and it is added here, or add one now.', 'লেনদেন লেখার সময় নতুন নাম লিখলেই তালিকায় যোগ হয়ে যায়, অথবা এখান থেকে যোগ করুন।'));
+    if (!S.parties.size) h += emptyBox('users', L('Nobody in the list yet', 'তালিকায় এখনো কেউ নেই'), '');
     else if (!all.length) h += emptyBox('search', L('Nobody found', 'কাউকে পাওয়া যায়নি'), '');
     else h += '<div class="recent">' + all.map(function (p) {
       var v = ev.g[p.id] || 0, w = dueWord(v);
@@ -593,7 +588,7 @@
       var exact = Array.from(S.parties.values()).some(function (p) { return p.title.trim().toLowerCase() === t; });
       box.innerHTML = list.map(function (id) { return '<button type="button" class="chip" data-pid="' + esc(id) + '">' + (id === 'self' ? '👤 ' + L('Myself', 'আমি নিজে') : esc(pname(id))) + '</button>'; }).join('') +
         (t && !exact ? '<button type="button" class="chip add" data-new>＋ ' + L('New name: ', 'নতুন নাম: ') + '“' + esc(q.trim()) + '”</button>' : '') +
-        (!list.length && !t ? '<span class="hint">' + L('The list is empty. Type a name above to add it.', 'তালিকা খালি — উপরে নাম লিখলেই নতুন নাম যোগ হবে') + '</span>' : '');
+        '';
       $$('[data-pid]', box).forEach(function (b) { b.onclick = function () { val = b.dataset.pid; opt.onChange && opt.onChange(val); draw(); }; });
       var n = $('[data-new]', box);
       if (n) n.onclick = async function () {
@@ -636,7 +631,7 @@
       s.$$('[data-cat]').forEach(function (b) { b.onclick = function () { s.$('#xCat').value = b.dataset.cat; }; });
     }
     function hint() {
-      var v = parseAmt(amt.value), b = S.books.get(s.$('#xBook').value), k = b ? calc(b) : null, h = L('You can add numbers, e.g. 500+250', 'যোগ করেও লেখা যায়, যেমন ৫০০+২৫০'), warn = false;
+      var v = parseAmt(amt.value), b = S.books.get(s.$('#xBook').value), k = b ? calc(b) : null, h = '', warn = false;
       if (amt.value && !isFinite(v)) h = L('Please type numbers only', 'শুধু সংখ্যা লিখুন');
       else if (amt.value && /[+\-]/.test(amt.value.slice(1))) h = '= ' + money(v);
       var own = t && t.data.type === 'exp' && (!t.data.party || t.data.party === 'cash') && t.parent_id === (b && b.id) ? t.amount : 0;
@@ -710,7 +705,7 @@
       s.$$('#bEmo button').forEach(function (x) { x.classList.toggle('on', x.dataset.e === st.emoji); });
       s.$$('#bOwn button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === st.ownerMode); });
       s.$('#bOwnP').classList.toggle('hide', st.ownerMode !== 'other');
-      s.$('#bOwnH').textContent = st.ownerMode === 'other' ? L('For an office project: what the office gives and what you spend are matched to show how much the office owes you, or you owe it.', 'যেমন অফিসের প্রজেক্ট: অফিস যা দেয় আর আমি যা খরচ করি, তা মিলিয়ে দেখাবে অফিস কত পাবে বা আমি কত পাবো।') : L('Own expenses: shows the total spent and who lent you money.', 'নিজের খরচ: মোট খরচ আর কার কাছ থেকে ধার নিয়েছি তা দেখাবে।');
+      s.$('#bOwnH').textContent = '';
       if (st.ownerMode === 'other' && !pickerOn) { pickerOn = true; partyPicker(s.$('#bpp'), { value: st.owner, placeholder: L('e.g. Office', 'যেমন: অফিস'), onChange: function (v) { st.owner = v; } }); }
     }
     s.$$('#bEmo button').forEach(function (x) { x.onclick = function () { st.emoji = x.dataset.e; sync(); }; });
@@ -742,7 +737,7 @@
     var body = '<label class="fld"><span>' + L('Name', 'নাম') + '</span><input class="inp" id="nName" value="' + esc(p ? p.title : '') + '" placeholder="' + esc(L('e.g. Office, Rahim bhai', 'যেমন: অফিস, রহিম ভাই')) + '"></label>' +
       '<label class="fld"><span>' + L('Phone', 'ফোন') + ' <i>' + L('optional', 'ঐচ্ছিক') + '</i></span><input class="inp" id="nPhone" inputmode="tel" value="' + esc(d.phone || '') + '"></label>' +
       '<label class="fld"><span>' + L('Note', 'নোট') + ' <i>' + L('optional', 'ঐচ্ছিক') + '</i></span><input class="inp" id="nNote" value="' + esc(d.note || '') + '"></label>' +
-      (p && used ? '<p class="hint">' + L('This name has entries, so it cannot be deleted. You can still rename it.', 'এই নামে লেনদেন আছে, তাই মোছা যাবে না — শুধু নাম বদলানো যাবে।') + '</p>' : '');
+      '';
     var foot = (p && !used ? '<button type="button" class="btn danger ghost" id="nDel">' + ic('trash') + L('Delete', 'মুছুন') + '</button>' : '') + '<button type="button" class="btn pri" id="nOk">' + ic('check') + L('Save', 'সেভ করুন') + '</button>';
     var s = sheet({ title: p ? L('Edit name', 'নাম বদলান') : L('New name', 'নতুন নাম'), body: body, foot: foot });
     setTimeout(function () { s.$('#nName').focus(); }, 280);

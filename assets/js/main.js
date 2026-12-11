@@ -109,7 +109,7 @@ function showAuth(mode) {
   document.body.innerHTML = `<div class="auth"><div class="auth-bg"></div><form class="auth-card" novalidate>
     <div class="auth-logo">${brandMark(64)}<div><b>${esc(appName)}</b><small>${L('All your work in one place', 'সব কাজ এক জায়গায়')}</small></div></div>
     ${forms[mode]}<p class="err" hidden></p>
-    <div class="auth-foot"><button type="button" class="chip" id="aLang">${MW.lang === 'bn' ? 'English' : 'বাংলা'}</button><button type="button" class="chip" id="aConn">${ic('db')} ${L('Connection', 'সংযোগ')}</button></div>
+    <div class="auth-foot"><button type="button" class="chip" id="aLang">${MW.lang === 'bn' ? 'English' : 'বাংলা'}</button><button type="button" class="chip" id="aConn">${ic('db')} ${L('Connection', 'সংযোগ')}</button><a class="chip" href="./apps/calculator/">${L('Calculator (no login)', 'ক্যালকুলেটর (লগইন ছাড়া)')}</a></div>
   </form></div>`;
   const f = $('.auth-card'), err = $('.err', f);
   $$('[data-m]', f).forEach(a => a.onclick = (e) => { e.preventDefault(); showAuth(a.dataset.m); });

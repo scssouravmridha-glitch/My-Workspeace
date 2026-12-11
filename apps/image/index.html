@@ -165,7 +165,6 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
   var enh = { smooth: 0, auto: 70, bright: 0, contrast: 0, sat: 0, shadows: 0, highs: 0, sharp: 30, denoise: 15 };
   var upT = { kind: 'x', v: 2 }, upSharp = 35, tol = 28, fillSel = 'keep', fillCol = '#ffffff';
   var txt = { s: '', font: 'Hind Siliguri', size: 7, color: '#111111', bold: true, outline: false, pill: false, x: .5, y: .9 };
-  var suit = { col: '#1f2a44', tie: '#b91c1c', style: 'tie', x: .5, y: .64, size: .36 };
   var SMALL = null, enhTimer = 0, showOrig = false;
 
   /* বাংলাদেশে প্রচলিত সাইজ (মিমি)। বদলাতে চাইলে এখানে বদলান। */
@@ -526,15 +525,27 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
   function doPlainBg() { run(L('Removing background…', 'ব্যাকগ্রাউন্ড মুছছে…'), function () { return removePlain(W, tol); }); }
   async function doAiBg() {
     busy(true, L('Loading the AI model (first time ~40 MB)…', 'এআই মডেল লোড হচ্ছে (প্রথমবার ~৪০ MB)…'), 0); await tick();
+    var timer = 0, finished = false;
     try {
       var mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
-      var src = W; if (Math.max(src.width, src.height) > 2600) { var f = 2600 / Math.max(src.width, src.height), sc = mk(Math.round(src.width * f), Math.round(src.height * f)); sc.getContext('2d').drawImage(src, 0, 0, sc.width, sc.height); src = sc; }
+      var src = W, lim = 1280; if (Math.max(src.width, src.height) > lim) { var f = lim / Math.max(src.width, src.height), sc = mk(Math.round(src.width * f), Math.round(src.height * f)); var sg = sc.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(src, 0, 0, sc.width, sc.height); src = sc; }
       var inB = await new Promise(function (r) { src.toBlob(r, 'image/png'); });
-      var outB = await mod.removeBackground(inB, { progress: function (key, cur, tot) { busy(true, (/fetch/.test(key) ? L('Downloading model…', 'মডেল নামছে…') : L('Detecting the subject…', 'ছবির মূল অংশ খুঁজছে…')), tot ? cur / tot : null); } });
+      var work = mod.removeBackground(inB, {
+        device: 'cpu', model: 'isnet_quint8', output: { format: 'image/png' },
+        progress: function (key, cur, tot) {
+          if (/fetch/.test(key)) busy(true, L('Downloading AI model…', 'এআই মডেল নামছে…'), tot ? cur / tot : null);
+          else busy(true, L('Finding the person… (this can take up to a minute on a phone)', 'ছবির মূল অংশ খুঁজছে… (ফোনে এক মিনিট পর্যন্ত লাগতে পারে)'), null);
+        }
+      });
+      var limit = new Promise(function (_, rej) { timer = setTimeout(function () { rej(new Error('timeout')); }, 180000); });
+      var outB = await Promise.race([work, limit]); clearTimeout(timer);
       var rc = await blobToCanvas(outB);
       if (rc.width !== W.width) { var fc = mk(W.width, W.height), fg = fc.getContext('2d'); fg.imageSmoothingQuality = 'high'; fg.drawImage(rc, 0, 0, W.width, W.height); rc = fc; }
       pushUndo(); setW(rc); render(); toast(L('Background removed', 'ব্যাকগ্রাউন্ড মুছে গেছে'));
-    } catch (e) { console.error(e); toast(L('AI needs internet the first time. Try the "plain background" button instead.', 'এআই প্রথমবার ইন্টারনেট চায়। না হলে "সাধারণ রঙের ব্যাকগ্রাউন্ড" বাটন দিন।')); }
+    } catch (e) {
+      clearTimeout(timer); console.error(e);
+      toast(e && e.message === 'timeout' ? L('Too slow on this device. Try a smaller / cropped photo, or the plain-background button.', 'এই ডিভাইসে বেশি সময় লাগছে। ছোট বা ক্রপ করা ছবি দিয়ে দেখুন, অথবা সাধারণ ব্যাকগ্রাউন্ড বাটন দিন।') : L('AI could not run (needs internet the first time). Try again, or use the plain-background button.', 'এআই চালানো গেল না (প্রথমবার ইন্টারনেট লাগে)। আবার চেষ্টা করুন, নয়তো সাধারণ ব্যাকগ্রাউন্ড বাটন দিন।'));
+    }
     busy(false);
   }
   function fillBg(col) { pushUndo(); var c = mk(W.width, W.height), g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.drawImage(W, 0, 0); setW(c); render(); }
@@ -575,38 +586,16 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
     lines.forEach(function (l, i) { var y = top + i * lh; if (t.outline) { g.strokeStyle = '#fff'; g.lineWidth = fs * .16; g.strokeText(l, cx, y); } g.fillStyle = t.color; g.fillText(l, cx, y); });
     g.restore();
   }
-  /* ---- পোশাক (সুট/টাই টেমপ্লেট) ---- */
-  function drawSuit(g, w, h, u) {
-    var S = u.size * w, cx = u.x * w, ny = u.y * h, H = h + 4;
-    function poly(pts, fill, stroke) { g.beginPath(); g.moveTo(cx + pts[0][0] * S, ny + pts[0][1] * S); for (var i = 1; i < pts.length; i++) g.lineTo(cx + pts[i][0] * S, ny + pts[i][1] * S); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = Math.max(1, S * .012); g.stroke(); } }
-    g.save();
-    // জ্যাকেট
-    g.beginPath(); g.moveTo(cx - 1.35 * S, H); g.lineTo(cx - 1.2 * S, ny + .55 * S); g.quadraticCurveTo(cx - 1.0 * S, ny + .12 * S, cx - .5 * S, ny - .02 * S); g.lineTo(cx - .25 * S, ny - .1 * S); g.lineTo(cx, ny + .95 * S); g.lineTo(cx + .25 * S, ny - .1 * S); g.lineTo(cx + .5 * S, ny - .02 * S); g.quadraticCurveTo(cx + 1.0 * S, ny + .12 * S, cx + 1.2 * S, ny + .55 * S); g.lineTo(cx + 1.35 * S, H); g.closePath();
-    g.fillStyle = u.col; g.fill();
-    // শার্ট
-    poly([[-.25, -.1], [.25, -.1], [0, .95]], '#f8fafc');
-    // কলার
-    poly([[-.25, -.12], [-.02, .12], [-.2, .24], [-.34, .02]], '#ffffff', 'rgba(0,0,0,.25)'); poly([[.25, -.12], [.02, .12], [.2, .24], [.34, .02]], '#ffffff', 'rgba(0,0,0,.25)');
-    // টাই / বো
-    if (u.style === 'tie') { poly([[-.07, .13], [.07, .13], [.055, .26], [-.055, .26]], u.tie, 'rgba(0,0,0,.3)'); poly([[-.055, .26], [.055, .26], [.12, .85], [0, .98], [-.12, .85]], u.tie, 'rgba(0,0,0,.3)'); }
-    else if (u.style === 'bow') { poly([[0, .15], [-.2, .06], [-.2, .24]], u.tie, 'rgba(0,0,0,.3)'); poly([[0, .15], [.2, .06], [.2, .24]], u.tie, 'rgba(0,0,0,.3)'); poly([[-.03, .11], [.03, .11], [.03, .19], [-.03, .19]], u.tie); }
-    // ল্যাপেল
-    var lc = 'rgba(255,255,255,.08)', ls = 'rgba(0,0,0,.35)';
-    poly([[-.25, -.1], [-.5, -.02], [-.62, .45], [-.2, .72], [0, .95], [-.07, .4]], lc, ls); poly([[.25, -.1], [.5, -.02], [.62, .45], [.2, .72], [0, .95], [.07, .4]], lc, ls);
-    // বোতাম
-    g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(cx, ny + 1.15 * S, S * .035, 0, 7); g.fill();
-    g.restore();
-  }
   function applyOverlay(kind) {
     pushUndo(); var c = mk(W.width, W.height), g = c.getContext('2d'); g.drawImage(W, 0, 0);
-    if (kind === 'text') drawText(g, c.width, c.height, txt); else drawSuit(g, c.width, c.height, suit);
+    drawText(g, c.width, c.height, txt);
     setW(c); if (kind === 'text') txt.s = ''; render(); toast(L('Added', 'যোগ হয়েছে'));
   }
   function drawOverlayPrev() {
-    var cv = $('#stwrap canvas'); if (!cv || (tab !== 'text' && tab !== 'suit')) return;
+    var cv = $('#stwrap canvas'); if (!cv || (tab !== 'text')) return;
     if (!SMALL || SMALL.src !== W) { var f = Math.min(1, 640 / Math.max(W.width, W.height)), c = mk(Math.max(1, Math.round(W.width * f)), Math.max(1, Math.round(W.height * f))); var g0 = c.getContext('2d'); g0.imageSmoothingQuality = 'high'; g0.drawImage(W, 0, 0, c.width, c.height); SMALL = { src: W, c: c }; }
     cv.width = SMALL.c.width; cv.height = SMALL.c.height; var g = cv.getContext('2d'); g.drawImage(SMALL.c, 0, 0);
-    if (tab === 'text') drawText(g, cv.width, cv.height, txt); else drawSuit(g, cv.width, cv.height, suit);
+    drawText(g, cv.width, cv.height, txt);
   }
   function overlayPanel(p) {
     if (tab === 'text') {
@@ -621,19 +610,10 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
       var up = function () { drawOverlayPrev(); };
       $('#tx').oninput = function () { txt.s = this.value; up(); }; $('#tf').onchange = function () { txt.font = this.value; try { document.fonts.load('700 20px "' + this.value + '"').then(up); } catch (e) { } up(); }; $('#tc').oninput = function () { txt.color = this.value; up(); };
       $('#ts').oninput = function () { txt.size = +this.value; $('#v_ts').textContent = this.value; up(); }; $('#tb').onchange = function () { txt.bold = this.checked; up(); }; $('#to').onchange = function () { txt.outline = this.checked; up(); }; $('#tp').onchange = function () { txt.pill = this.checked; up(); };
-    } else {
-      p.innerHTML = '<div class="h2">' + esc(L('Suit template', 'সুট টেমপ্লেট')) + '</div>' +
-        '<div class="grid2"><label class="fld"><span>' + esc(L('Jacket', 'কোট')) + '</span><input type="color" class="inp" id="sc" value="' + suit.col + '" style="padding:3px"></label><label class="fld"><span>' + esc(L('Tie colour', 'টাইয়ের রং')) + '</span><input type="color" class="inp" id="st" value="' + suit.tie + '" style="padding:3px"></label></div>' +
-        '<div class="fills" style="gap:6px">' + [['tie', L('Tie', 'টাই')], ['bow', L('Bow tie', 'বো-টাই')], ['none', L('No tie', 'টাই ছাড়া')]].map(function (x) { return '<button class="chip' + (suit.style === x[0] ? ' on' : '') + '" data-ss="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-        [['y', L('Up / down', 'ওপর-নিচ'), 40, 90, Math.round(suit.y * 100)], ['x', L('Left / right', 'ডান-বাম'), 30, 70, Math.round(suit.x * 100)], ['size', L('Size', 'সাইজ'), 20, 70, Math.round(suit.size * 100)]].map(function (x) { return '<label class="sl"><span>' + esc(x[1]) + '<i id="v_su' + x[0] + '">' + x[4] + '</i></span><input type="range" data-su="' + x[0] + '" min="' + x[2] + '" max="' + x[3] + '" value="' + x[4] + '"></label>'; }).join('') +
-        '<div class="note">' + esc(L('This is a simple drawn suit placed over the photo (not a real photo of clothes). Line the V-neck up under the chin. Many official forms and passport offices reject edited clothing — use it for profiles and cards.', 'এটা ছবির ওপর বসানো আঁকা সুট (আসল পোশাকের ছবি নয়)। কলারের V ঠিক থুতনির নিচে মেলান। অনেক সরকারি ফর্ম ও পাসপোর্ট অফিস পোশাক বদলানো ছবি নেয় না — প্রোফাইল বা কার্ডের জন্য ব্যবহার করুন।')) + '</div>' +
-        '<div class="sticky-act"><button class="btn pri" data-a="addsuit">' + ic('check') + esc(L('Apply', 'প্রয়োগ করুন')) + '</button></div>';
-      $('#sc').oninput = function () { suit.col = this.value; drawOverlayPrev(); }; $('#st').oninput = function () { suit.tie = this.value; drawOverlayPrev(); };
-      p.querySelectorAll('[data-su]').forEach(function (r) { r.oninput = function () { var k = r.dataset.su; suit[k] = r.value / 100; $('#v_su' + k).textContent = r.value; drawOverlayPrev(); }; });
     }
   }
   var ovDrag = false;
-  function ovPos(e) { var cv = $('#stwrap canvas'); if (!cv) return; var r = cv.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); if (tab === 'text') { txt.x = x; txt.y = y; } else { suit.x = x; suit.y = Math.max(.4, Math.min(.9, y)); var sx = document.querySelector('[data-su=x]'), sy = document.querySelector('[data-su=y]'); if (sx) { sx.value = Math.round(suit.x * 100); document.getElementById('v_sux').textContent = sx.value; } if (sy) { sy.value = Math.round(suit.y * 100); document.getElementById('v_suy').textContent = sy.value; } } drawOverlayPrev(); }
+  function ovPos(e) { var cv = $('#stwrap canvas'); if (!cv) return; var r = cv.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); txt.x = x; txt.y = y; drawOverlayPrev(); }
   /* ================= ছবি আঁকা (UI) ================= */
   function render(keepStage) {
     var root = $('#root'); $('#tNew').hidden = !W;
@@ -652,7 +632,7 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
       '<button class="btn sm" data-a="undo"' + (undo.length ? '' : ' disabled') + '>' + ic('undo') + esc(L('Undo', 'আগের অবস্থা')) + '</button>' +
       '<button class="btn sm ghost" data-a="reset">' + ic('reset') + esc(L('Original', 'মূল ছবি')) + '</button></div>' +
       '<div class="readout" id="ro"></div></div></div></div>' +
-      '<div class="ctl"><div class="card" style="margin:0"><div class="tabs5">' + [['crop', 'crop', L('Crop', 'ক্রপ')], ['enh', 'wand', L('Enhance', 'ইনহ্যান্স')], ['up', 'up2', L('Upscale', 'আপস্কেল')], ['bg', 'bg', L('Background', 'ব্যাকগ্রাউন্ড')], ['text', 'text', L('Text', 'লেখা')], ['suit', 'suit', L('Suit', 'পোশাক')], ['size', 'size', L('Save', 'সেভ')]].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + ic(t[1]) + '<span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="ctl"><div class="card" style="margin:0"><div class="tabs5">' + [['crop', 'crop', L('Crop', 'ক্রপ')], ['enh', 'wand', L('Enhance', 'ইনহ্যান্স')], ['up', 'up2', L('Upscale', 'আপস্কেল')], ['bg', 'bg', L('Background', 'ব্যাকগ্রাউন্ড')], ['text', 'text', L('Text', 'লেখা')], ['size', 'size', L('Save', 'সেভ')]].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + ic(t[1]) + '<span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>' +
       '<div id="panel"></div></div></div></div>';
     // ক্যানভাস
     var cv = document.createElement('canvas'); cv.width = W.width; cv.height = W.height; cv.getContext('2d').drawImage(W, 0, 0);
@@ -672,7 +652,7 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
     }
     var ro = $('#ro'); if (ro) ro.innerHTML = tab === 'crop' ? cropInfo() : '<b>' + W.width + ' × ' + W.height + '</b> px · ' + fmtN(W.width * W.height / 1e6, 1) + ' MP';
     panel(); if (tab === 'enh') drawEnh();
-    if (tab === 'text' || tab === 'suit') { drawOverlayPrev(); var cvo = $('#stwrap canvas'); cvo.style.cursor = 'crosshair'; cvo.style.touchAction = 'none'; cvo.addEventListener('pointerdown', function (e) { ovDrag = true; try { cvo.setPointerCapture(e.pointerId); } catch (x) { } ovPos(e); }); cvo.addEventListener('pointermove', function (e) { if (ovDrag) ovPos(e); }); cvo.addEventListener('pointerup', function () { ovDrag = false; }); cvo.addEventListener('pointercancel', function () { ovDrag = false; }); }
+    if (tab === 'text') { drawOverlayPrev(); var cvo = $('#stwrap canvas'); cvo.style.cursor = 'crosshair'; cvo.style.touchAction = 'none'; cvo.addEventListener('pointerdown', function (e) { ovDrag = true; try { cvo.setPointerCapture(e.pointerId); } catch (x) { } ovPos(e); }); cvo.addEventListener('pointermove', function (e) { if (ovDrag) ovPos(e); }); cvo.addEventListener('pointerup', function () { ovDrag = false; }); cvo.addEventListener('pointercancel', function () { ovDrag = false; }); }
   }
   function panel() {
     var p = $('#panel'); if (!p) return;
@@ -686,7 +666,7 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
     } else if (tab === 'enh') { enhPanel(p); }
     else if (tab === 'up') { upPanel(p); }
     else if (tab === 'bg') { bgPanel(p); }
-    else if (tab === 'text' || tab === 'suit') { overlayPanel(p); }
+    else if (tab === 'text') { overlayPanel(p); }
     else {
       var o = outPx();
       p.innerHTML = '<div class="grid3" style="grid-template-columns:1fr 1fr 96px;align-items:end"><label class="fld"><span>' + esc(L('Width', 'প্রস্থ')) + '</span><input class="inp" id="ow" inputmode="decimal" value="' + out.w + '"></label>' +
@@ -787,16 +767,15 @@ input[type=color].sw::-webkit-color-swatch-wrapper{padding:0}input[type=color].s
 
   /* ================= ক্লিক হ্যান্ডলার ================= */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-t],[data-p],[data-a],[data-ep],[data-up],[data-fc],[data-ss]'); if (!t || !W) return;
+    var t = e.target.closest('[data-t],[data-p],[data-a],[data-ep],[data-up],[data-fc]'); if (!t || !W) return;
     if (t.dataset.t) { tab = t.dataset.t; render(); }
     else if (t.dataset.ep) { var pr = EPRE.filter(function (x) { return x[0] === t.dataset.ep; })[0]; for (var kk in pr[2]) enh[kk] = pr[2][kk]; panel(); drawEnh(); }
     else if (t.dataset.up) { var u = t.dataset.up.split(':'); upT = { kind: u[0], v: +u[1] }; panel(); }
-    else if (t.dataset.ss) { suit.style = t.dataset.ss; panel(); drawOverlayPrev(); }
     else if (t.dataset.fc) fillBg(t.dataset.fc === 'custom' ? fillCol : t.dataset.fc)
     else if (t.dataset.p) choosePreset(t.dataset.p);
     else {
       var a = t.dataset.a;
-      if (a === 'apply') applyCrop(); else if (a === 'undo') doUndo(); else if (a === 'reset') doReset(); else if (a === 'dl') download(); else if (a === 'aien') doAiEnhance(); else if (a === 'addtxt') applyOverlay('text'); else if (a === 'addsuit') applyOverlay('suit'); else if (a === 'enh') doEnhance(); else if (a === 'up') doUpscale(); else if (a === 'ai') doAiBg(); else if (a === 'plain') doPlainBg(); else transform(a);
+      if (a === 'apply') applyCrop(); else if (a === 'undo') doUndo(); else if (a === 'reset') doReset(); else if (a === 'dl') download(); else if (a === 'aien') doAiEnhance(); else if (a === 'addtxt') applyOverlay('text'); else if (a === 'enh') doEnhance(); else if (a === 'up') doUpscale(); else if (a === 'ai') doAiBg(); else if (a === 'plain') doPlainBg(); else transform(a);
     }
   });
   window.addEventListener('resize', function () { if (tab === 'crop') paintBox(); });

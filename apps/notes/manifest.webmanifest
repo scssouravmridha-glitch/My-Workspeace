@@ -1,0 +1,18 @@
+{
+  "name": "মাই নোট — My Workspace",
+  "short_name": "My Note",
+  "description": "ফোল্ডার, রঙ, চেকলিস্ট সহ প্রফেশনাল নোট অ্যাপ — অফলাইনে চলে",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#e5007d",
+  "lang": "bn",
+  "icons": [
+    { "src": "../../assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../../assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../../assets/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
